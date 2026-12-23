@@ -7,13 +7,15 @@ import {
   Layers,
   LogOut,
   Moon,
+  RefreshCw,
   Settings,
   Shield,
   Sun,
 } from 'lucide-react';
 import { useCurrentUser } from '../lib/hooks';
-import { logout } from '../lib/api';
+import { ApiError, logout, refreshAll } from '../lib/api';
 import { Avatar } from './ui/Badges';
+import { useToast } from './ui/Toast';
 import { cn } from '../lib/format';
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -28,11 +30,59 @@ function navClass({ isActive }: { isActive: boolean }) {
 export function AppShell() {
   const user = useCurrentUser();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
   const [dark, setDark] = useState(() =>
     document.documentElement.classList.contains('dark'),
   );
   const menuRef = useRef<HTMLDivElement>(null);
+  const userId = user?.id ?? null;
+
+  // Silent 30s polling while logged in and tab is visible.
+  useEffect(() => {
+    if (!userId) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshAll().catch(() => undefined);
+      }
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [userId]);
+
+  // Refresh when the window regains focus or the tab becomes visible again.
+  useEffect(() => {
+    if (!userId) return;
+    const onFocus = () => {
+      refreshAll().catch(() => undefined);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshAll().catch(() => undefined);
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [userId]);
+
+  async function handleRefresh() {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try {
+      await refreshAll();
+    } catch (e) {
+      showToast(e instanceof ApiError ? e.message : '刷新失败，请稍后重试。', 'error');
+    } finally {
+      refreshingRef.current = false;
+      setRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -118,6 +168,20 @@ export function AppShell() {
             </span>
             <span>MCP 在线</span>
           </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            aria-label="刷新数据"
+            title="刷新数据"
+            disabled={refreshing}
+            className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait"
+          >
+            <RefreshCw
+              className={cn('w-5 h-5', refreshing && 'motion-safe:animate-spin')}
+              aria-hidden="true"
+            />
+          </button>
 
           <button
             type="button"

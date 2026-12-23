@@ -1,8 +1,9 @@
 # Task Factory 高保真前端原型生成提示词
 
 > 用途：提供给其他 AI 生成高保真前端原型（HTML/CSS/JS），作为正式 React + Tailwind 实现的视觉与交互参考。
+> 说明：本提示词为生成 Stitch 高保真稿时的原始提示词，已按最终实现同步关键决策；最终视觉与交互以 `docs/ux-design/stitch_ai/task_factory_design_system.md` 及 `docs/ux-design/stitch_ai/` 下 6 个设计稿页面为准。
 > 配套设计文档：`docs/superpowers/specs/2026-12-23-task-factory-design.md`
-> 配套设计系统：`design-system/task-factory/MASTER.md`
+> 配套设计系统：`docs/ux-design/stitch_ai/task_factory_design_system.md`（Executive Sapphire；早期 `design-system/task-factory/MASTER.md` 已废弃）
 
 ---
 
@@ -18,7 +19,7 @@
 - Owner：Task 负责人，每 Task 至多一名。
 - Member：Owner 添加的成员，0–N 名。
 - 其他登录成员：可看全部内容、可认领待认领 Task、可新建 Task；不能编辑别人的 Task。
-权限显隐示例：只有 Owner/Admin/发起人能编辑 Task 信息和移列；只有发起人/Admin 能看到「验收通过 / 打回」按钮；只有 Admin 能进管理后台。
+权限显隐示例：只有 Owner/Admin/发起人能编辑 Task 信息；Owner/Admin 可移动状态（Owner 仅组队中↔进行中、提交验收）；只有发起人/Admin 能看到「验收通过 / 打回」按钮（Owner 不可打回）；只有 Admin 能进管理后台。
 
 ## 三、页面清单（都要有高保真设计）
 1. **首次启动 / 登录 / 邀请注册**
@@ -27,8 +28,8 @@
    - 首次启动「创建管理员」页可做一个简版。
 2. **看板（首页，核心页面，1440px 桌面优先）**
    - 顶部导航：Logo「Task Factory」、看板 / 我的 Task / 管理后台（仅 Admin）/ 个人设置入口（头像菜单含明暗主题切换、退出）。
-   - 工具栏：搜索框、筛选（Owner / 标签 / 优先级 / 显示已归档和已取消）、橙色主按钮「新建 Task」。
-   - 5 列：待认领 → 组队中 → 进行中 → 待验收 → 已完成；列头显示名称与数量；已完成列可折叠/收起。已取消/归档默认不出现在看板。
+   - 工具栏：搜索框、筛选（Owner / 标签 / 优先级 / 显示已归档和已取消）、主 CTA 按钮「新建 Task」。
+   - 工具栏提供「看板 / 列表 / 已完成」三个视图页签。看板视图为 4 列：待认领 → 组队中 → 进行中 → 待验收，列头显示名称与数量；列表视图只列未结束 Task；「已完成」为独立页签表格（列为 ID / 任务标题 / 优先级 / 标签 / 负责人·成员 / 完成时间 / 操作）。验收通过通过卡片菜单「验收通过」或详情页按钮操作。已取消/归档默认不显示。
    - 卡片信息：标题、Owner 头像 + 成员数、优先级色标（高/中/低，带文字不能只靠颜色）、标签 chips、截止日期（逾期标红）、**阻塞红色标记（图标+“阻塞”文字）**、最新一条进展摘要（1–2 行 + 时间）、更新时间。
    - 卡片 hover、focus 可见焦点环、选中/拖拽占位样式；每张卡有「⋯」菜单，包含「移动到…」子菜单（键盘/点击替代拖拽）。
    - 空列状态（如“暂无进行中的 Task”+ 引导）、看板加载骨架屏。
@@ -40,7 +41,7 @@
    - 阻塞时顶部红色横幅：原因 + 有权者可见「解除阻塞」按钮。
    - 左栏：需求描述（Markdown 渲染效果）、技术方案（可先空着，显示“待补充”占位）、代码仓列表（Fira Code 字体显示 URL，外链图标）。
    - 右栏：发起人、Owner、Members（头像 + 姓名 + 分工说明；Owner/Admin 可见添加/移除）、组队需求（目标人数、所需能力）、标签、截止日期、创建/更新时间。
-   - **进展时间线**：顶部输入区（Markdown 文本域、类型选择：进展 / 阻塞 / 里程碑、附件上传按钮）；下方条目列表——**默认只展开最新一条的完整内容，其余全部折叠为单行摘要**（作者头像、作者名、类型徽章、时间、一行内容预览、展开箭头），点击摘要行展开/收起；系统事件条目（认领、状态变更、成员加入、解除阻塞等）用不同的浅色无边框样式并带系统图标；每条带来源标记（Web / CLI / MCP）；自己的条目 hover 出现编辑/删除。请设计至少 6 条时间线样本，包含：系统事件、人工进展、带图片的里程碑、MCP 来源提交的进展、一条阻塞条目。
+   - **进展时间线**：顶部输入区（Markdown 文本域、类型选择：进展 / 阻塞 / 里程碑、附件上传按钮）；下方条目列表——**默认只展开最新一条的完整内容，其余全部折叠为单行摘要**（作者头像、作者名、类型徽章、时间、一行内容预览、展开箭头），点击摘要行展开/收起；系统事件条目（认领、状态变更、成员加入、解除阻塞等）用不同的浅色无边框样式并带系统图标；每条带来源标记（Web / CLI / MCP / API）与附件列表；自己的条目 hover 出现编辑/删除。请设计至少 6 条时间线样本，包含：系统事件、人工进展、带图片的里程碑、MCP 来源提交的进展、一条阻塞条目。
 5. **我的 Task**：三个 Tab——我负责的 / 我参与的 / 我发起的，列表卡片或表格均可，含空状态。
 6. **管理后台（Admin）**：成员列表（新建成员、停用、重置密码）、邀请链接（生成、有效期、复制）、Token 管理（列表显示名称/前缀/最近使用/状态，可吊销）。
 7. **个人设置**：姓名、修改密码、API Token（生成 → 名称 → 明文仅显示一次 → 吊销），以及 CLI/MCP 接入说明代码片段（`tfactory login --server ... --token ...`、MCP 环境变量 `TASKFACTORY_API_URL` / `TASKFACTORY_TOKEN`）。
@@ -48,10 +49,11 @@
 
 ## 四、视觉设计系统（必须严格遵守）
 - 风格：数据密集但易扫读的效率工具风 + 细微交互反馈（Micro-interactions），克制、专业、不花哨，不要营销落地页感。
-- 色彩 token（必须用 CSS 变量，并同时定义明/暗两套主题）：
-  - Primary #0D9488，On Primary #FFFFFF，Secondary #14B8A6
-  - Accent/主 CTA #EA580C
-  - Light：Background #F0FDFA，Foreground #134E4A，Muted #E8F1F4，Border #99F6E4，Destructive #DC2626，Ring #0D9488
+- 色彩 token（必须用 CSS 变量，并同时定义明/暗两套主题；完整 token 见 `docs/ux-design/stitch_ai/task_factory_design_system.md`）：
+  - Primary #00288E，On Primary #FFFFFF，Secondary #006398
+  - Accent/主 CTA #003D99（hover #00288E）
+  - Light：Background #F8FAFC，Surface #FFFFFF / #F1F5F9，Foreground #0F172A，Muted #E2E8F0，Border #CBD5E1，Destructive #DC2626，Ring #1E40AF
+  - Dark：Background #0B0F19，Surface #111827 / #161F30，Foreground #E2E8F0，Muted #1E293B，Border #1E293B，Primary #93C5FD
   - 请基于这些派生中性表面色（卡片/浮层/输入框），保证正文对比度 ≥ 4.5:1；暗色模式使用去饱和的浅色变体，不要简单反色
   - 语义状态色：待认领 / 组队中 / 进行中 / 待验收 / 已完成 / 已取消 / 阻塞 / 逾期 / 优先级高·中·低（用图标或文字辅助，不只靠颜色）
 - 字体：标题 Fira Code（拉丁/数字/ID），正文 Fira Sans；中文回退 PingFang SC / Noto Sans SC；代码、Task ID、仓库 URL 用 Fira Code；正文 ≥16px，行高 1.5–1.75；可用 Google Fonts 引入。
@@ -63,7 +65,7 @@
 ## 五、示例数据（请用这些内容做真实感界面）
 - 成员：张伟（Admin）、林晓、陈默、苏珊、王浩。
 - 标签：前端、后端、AI、基础设施、文档。
-- 至少 9 个 Task 分布在 5 列，例如：
+- 至少 9 个 Task 分布在 4 列与「已完成」页签表格区，例如：
   - 「接入 MCP Server，支持 AI Agent 提交进展」（进行中，Owner 林晓，Members 陈默、苏珊，标签 AI/后端，多个代码仓，含阻塞横幅示例）
   - 「看板拖拽排序与键盘移动替代」（组队中，已填目标人数 3 和所需能力）
   - 「成员邀请与账号管理后台」（待验收）

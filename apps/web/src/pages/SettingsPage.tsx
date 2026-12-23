@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Copy, KeyRound, Plus } from 'lucide-react';
+import { Copy, ExternalLink, KeyRound, Plus } from 'lucide-react';
 import { useCurrentUser, useDb } from '../lib/hooks';
 import {
   ApiError,
@@ -66,6 +66,8 @@ export function SettingsPage() {
 
   const origin = window.location.origin;
   const cliExample = `tfactory login --server ${origin} --token tf_live_xxxx`;
+  const cliProgressExample =
+    'tfactory progress add TF-101 --type progress --message "已完成联调" --file ./report.pdf';
   const mcpExample = `export TASKFACTORY_API_URL="${origin}"\nexport TASKFACTORY_TOKEN="tf_live_xxxx"`;
 
   async function copy(text: string, msg: string) {
@@ -296,7 +298,19 @@ export function SettingsPage() {
         </div>
         <div className="flex flex-col gap-gutter-sm">
           <h3 className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">
-            2. MCP Server 环境变量
+            2. 提交进展（支持上传附件）
+          </h3>
+          <CodeBlock
+            code={cliProgressExample}
+            onCopy={() => copy(cliProgressExample, '已复制进展命令')}
+          />
+          <p className="text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            使用 <code>--file</code> 上传的附件会随进展条目一起展示在时间线中。
+          </p>
+        </div>
+        <div className="flex flex-col gap-gutter-sm">
+          <h3 className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">
+            3. MCP Server 环境变量
           </h3>
           <CodeBlock code={mcpExample} onCopy={() => copy(mcpExample, '已复制环境变量')} />
         </div>
@@ -304,6 +318,23 @@ export function SettingsPage() {
           <KeyRound className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
           将 Token 替换为上面刚生成的明文 Token；吊销后，使用该 Token 的客户端会立即失效。
         </p>
+        <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm flex flex-col gap-gutter-xs">
+          <h3 className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">
+            API 文档
+          </h3>
+          <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            登录后可访问完整的 OpenAPI / Swagger UI 文档：
+            <a
+              href="/api/v1/docs"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 ml-1 text-light-primary dark:text-dark-primary hover:underline"
+            >
+              /api/v1/docs
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </p>
+        </div>
       </section>
 
       {/* Create token modal */}

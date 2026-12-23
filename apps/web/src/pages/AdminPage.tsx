@@ -34,6 +34,7 @@ export function AdminPage() {
   const [newPassword, setNewPassword] = useState('');
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [inviteDays, setInviteDays] = useState('7');
 
   const activeInvite = useMemo(() => {
     const now = Date.now();
@@ -73,10 +74,15 @@ export function AdminPage() {
   }
 
   async function handleGenerateInvite() {
+    const parsed = inviteDays.trim() === '' ? NaN : Number(inviteDays);
+    const days = Number.isFinite(parsed)
+      ? Math.min(90, Math.max(1, Math.round(parsed)))
+      : 7;
+    setInviteDays(String(days));
     try {
-      const { url } = await createInvite();
+      const { url } = await createInvite(days);
       setInviteUrl(url);
-      showToast('已生成新的邀请链接（7 天有效）');
+      showToast(`已生成新的邀请链接（${days} 天有效）`);
     } catch (e) {
       showToast(e instanceof ApiError ? e.message : '生成失败。', 'error');
     }
@@ -138,10 +144,25 @@ export function AdminPage() {
             仅系统管理员可见 · 管理团队成员、邀请链接与全局 API Token
           </p>
         </div>
-        <button type="button" onClick={handleGenerateInvite} className={accentBtn}>
-          <Link2 className="w-4 h-4" aria-hidden="true" />
-          生成邀请链接
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <label className="inline-flex items-center gap-2 text-body-sm text-light-on-surface dark:text-dark-on-surface">
+            <span className="whitespace-nowrap">有效期</span>
+            <input
+              type="number"
+              min={1}
+              max={90}
+              value={inviteDays}
+              onChange={(e) => setInviteDays(e.target.value)}
+              aria-label="邀请链接有效期（天）"
+              className="w-20 min-h-[44px] px-gutter-sm py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            <span className="whitespace-nowrap">天</span>
+          </label>
+          <button type="button" onClick={handleGenerateInvite} className={accentBtn}>
+            <Link2 className="w-4 h-4" aria-hidden="true" />
+            生成邀请链接
+          </button>
+        </div>
       </header>
 
       {/* Invite card */}
@@ -168,7 +189,7 @@ export function AdminPage() {
           </>
         ) : (
           <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            暂无有效邀请链接，点击右上角「生成邀请链接」创建一条（7 天内有效）。
+            暂无有效邀请链接，点击右上角「生成邀请链接」创建一条（默认 7 天有效，可选 1–90 天）。
           </p>
         )}
       </section>

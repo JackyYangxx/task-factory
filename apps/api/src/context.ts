@@ -6,6 +6,8 @@ import { ApiError } from './lib/errors.js';
 export interface Ctx {
   db: Db;
   sqlite: Sqlite;
+  uploadsDir: string;
+  publicUrl?: string;
 }
 
 declare module 'fastify' {

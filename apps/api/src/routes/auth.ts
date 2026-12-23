@@ -24,13 +24,21 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx) {
     const expires = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 3600 * 1000).toISOString();
     db.insert(sessions).values({ id, userId, expiresAt: expires, createdAt: at }).run();
     reply.setCookie('tf_session', id, {
+      signed: true,
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
       maxAge: SESSION_TTL_DAYS * 24 * 3600,
+      secure: ctx.publicUrl?.startsWith('https://') ?? false,
     });
     return id;
   }
+
+  // Public: first-run initialization status
+  app.get('/auth/status', { config: { public: true } }, async () => {
+    const count = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
+    return { initialized: count > 0 };
+  });
 
   // Public: first-run admin setup
   app.post('/auth/setup', { config: { public: true } }, async (req, reply) => {
@@ -114,9 +122,12 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx) {
 
   // Authed routes
   app.post('/auth/logout', async (req, reply) => {
-    const sid = req.cookies?.tf_session;
-    if (sid) {
-      db.delete(sessions).where(eq(sessions.id, sid)).run();
+    const raw = req.cookies?.tf_session;
+    if (raw) {
+      const unsigned = req.unsignCookie(raw);
+      if (unsigned.valid && unsigned.value) {
+        db.delete(sessions).where(eq(sessions.id, unsigned.value)).run();
+      }
     }
     reply.clearCookie('tf_session', { path: '/' });
     return reply.status(204).send();

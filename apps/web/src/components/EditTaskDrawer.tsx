@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Loader2, Plus, Trash2, Upload } from 'lucide-react';
 import { Modal } from './ui/Overlay';
 import { useToast } from './ui/Toast';
-import { ApiError, updateTask } from '../lib/api';
+import { ApiError, attachmentUrl, updateTask, uploadAttachment } from '../lib/api';
 import type { Priority, Task } from '../lib/types';
 
 const inputClass =
@@ -34,6 +34,8 @@ export function EditTaskDrawer({
   const [tags, setTags] = useState(task.tags.join(', '));
   const [repos, setRepos] = useState<RepoRow[]>(task.repos.map((r) => ({ ...r })));
   const [titleError, setTitleError] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +47,24 @@ export function EditTaskDrawer({
     setTags(task.tags.join(', '));
     setRepos(task.repos.map((r) => ({ ...r })));
     setTitleError('');
+    setUploadingImage(false);
   }, [open, task]);
+
+  async function handleImageChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (imageRef.current) imageRef.current.value = '';
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const att = await uploadAttachment(task.id, file);
+      setDescription((prev) => `${prev}\n![${file.name}](${attachmentUrl(att.id)})\n`);
+      showToast('图片已上传，保存修改后生效');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : '图片上传失败，请重试。', 'error');
+    } finally {
+      setUploadingImage(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -122,15 +141,41 @@ export function EditTaskDrawer({
           )}
         </label>
 
-        <label className="flex flex-col gap-gutter-xs">
-          <span className={labelClass}>需求描述 (Markdown)</span>
+        <div className="flex flex-col gap-gutter-xs">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <label htmlFor="edit-task-description" className={labelClass}>
+              需求描述 (Markdown)
+            </label>
+            <input
+              ref={imageRef}
+              type="file"
+              accept="image/*"
+              aria-label="上传图片到需求描述"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+            <button
+              type="button"
+              onClick={() => imageRef.current?.click()}
+              disabled={uploadingImage}
+              className="inline-flex items-center gap-1 text-label-sm font-label text-light-primary dark:text-dark-primary hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {uploadingImage ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              {uploadingImage ? '上传中…' : '上传图片'}
+            </button>
+          </div>
           <textarea
+            id="edit-task-description"
             rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={inputClass}
           />
-        </label>
+        </div>
 
         <label className="flex flex-col gap-gutter-xs">
           <span className={labelClass}>技术方案 (Markdown)</span>

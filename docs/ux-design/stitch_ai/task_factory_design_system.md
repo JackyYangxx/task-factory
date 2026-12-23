@@ -1,6 +1,6 @@
 ---
 name: "Task Factory"
-description: "Data-dense, scannable engineering collaboration design system with crisp teal surfaces, high-contrast status semantics, and restrained micro-interactions."
+description: "Data-dense, scannable engineering collaboration design system with crisp sapphire surfaces, high-contrast status semantics, and restrained micro-interactions."
 ---
 
 ## Overview
@@ -15,7 +15,7 @@ Task Factory is an internal collaboration workspace for small engineering teams 
 
 The palette anchors on executive sapphire (`#00288E` light primary, `#B8C4FF` dark primary) and steel-cyan (`#006398` secondary), paired with a high-contrast cobalt CTA (`#003D99`) for primary creation actions like "新建 Task". Neutral surfaces use cool platinum-slate (`#F8FAFC` / `#F1F5F9` / `#FFFFFF`) with crisp `#CBD5E1` hairline borders.
 
-- **Brand & Accent:** `#1E40AF` (`brand-teal` alias preserved for focus rings and active brand marks), `#0284C7` (`brand-secondary`) for tech telemetry highlights, and `#003D99` (`accent`) for primary creation CTAs with crisp white ink.
+- **Brand & Accent:** `#1E40AF` (legacy `brand-teal` token alias preserved for focus rings and active brand marks), `#0284C7` (`brand-secondary`) for tech telemetry highlights, and `#003D99` (`accent`) for primary creation CTAs with crisp white ink.
 - **Semantic Status:** Distinct status tokens for `status-todo` (待认领), `status-teaming` (组队中), `status-progress` (进行中), `status-review` (待验收), `status-done` (已完成), `status-blocked` (阻塞 `#DC2626`), and priority levels (`priority-high`, `priority-medium`, `priority-low`), always paired with Lucide icons or text labels.
 
 ```yaml
@@ -152,7 +152,7 @@ typography:
 
 ## Layout & Spacing
 
-Desktop-first (`1440px` and `1280px`) fluid workspace with a persistent top navigation bar (`56px` height) and horizontal Kanban columns. On `375px` mobile viewports, the Kanban board scrolls horizontally with full-width usable cards (`288px–320px`), while detail pages stack into a single column. All spacing follows a strict `4px / 8px` rhythm.
+Desktop-first (`1440px` and `1280px`) fluid workspace with a persistent top navigation bar (`56px` height). The board page has three view tabs — 看板 / 列表 / 已完成: the Kanban view shows a 4-column board (待认领 / 组队中 / 进行中 / 待验收), the list view lists active tasks only, and 已完成 is a separate tab showing completed tasks in a table (ID / 任务标题 / 优先级 / 标签 / 负责人·成员 / 完成时间 / 操作). On `375px` mobile viewports, the Kanban board scrolls horizontally with full-width usable cards (`288px–320px`), while detail pages stack into a single column. All spacing follows a strict `4px / 8px` rhythm.
 
 ```yaml
 spacing:
@@ -168,7 +168,7 @@ spacing:
 ## Elevation & Depth
 
 Tonal layering paired with crisp `1px` borders (`outline-variant`) and 3 restrained shadow tiers:
-- **Tier 1 (Cards):** `surface-container-lowest` (`#FFFFFF`) over `surface` (`#F0FDFA`) with a subtle `1px` border and `shadow-sm` on hover.
+- **Tier 1 (Cards):** `surface-container-lowest` (`#FFFFFF`) over `surface` (`#F8FAFC`) with a subtle `1px` border and `shadow-sm` on hover.
 - **Tier 2 (Dropdowns / Popovers):** `shadow-md` with `1px` border.
 - **Tier 3 (Drawers / Modals / Toasts):** `shadow-xl` with a translucent backdrop scrim.
 

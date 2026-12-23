@@ -1,5 +1,6 @@
 import type {
   ApiToken,
+  Attachment,
   EntrySource,
   EntryType,
   Invite,
@@ -67,6 +68,19 @@ export type TokenRow = {
   createdAt: string;
 };
 
+export type AttachmentRow = {
+  id: string;
+  taskId: string;
+  progressEntryId: string | null;
+  uploadedBy: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  storagePath: string;
+  deletedAt: string | null;
+  createdAt: string;
+};
+
 export type InviteRow = {
   id: string;
   code: string;
@@ -117,7 +131,18 @@ export function toInvite(row: InviteRow): Invite {
   };
 }
 
-export function toEntry(row: EntryRow): ProgressEntry {
+export function toAttachment(row: AttachmentRow): Attachment {
+  return {
+    id: row.id,
+    taskId: row.taskId,
+    originalName: row.originalName,
+    mimeType: row.mimeType,
+    size: row.size,
+    createdAt: row.createdAt,
+  };
+}
+
+export function toEntry(row: EntryRow, attachments: Attachment[] = []): ProgressEntry {
   return {
     id: row.id,
     taskId: row.taskId,
@@ -126,10 +151,61 @@ export function toEntry(row: EntryRow): ProgressEntry {
     content: row.content,
     source: row.source as EntrySource,
     attachmentName: row.attachmentName,
+    attachments,
     editedAt: row.editedAt,
     deletedAt: row.deletedAt,
     createdAt: row.createdAt,
   };
+}
+
+function mapEntryRow(r: Record<string, unknown>): EntryRow {
+  return {
+    id: r.id as string,
+    taskId: r.task_id as string,
+    authorId: (r.author_id as string | null) ?? null,
+    type: r.type as string,
+    content: r.content as string,
+    source: r.source as string,
+    attachmentName: (r.attachment_name as string | null) ?? null,
+    editedAt: (r.edited_at as string | null) ?? null,
+    deletedAt: (r.deleted_at as string | null) ?? null,
+    createdAt: r.created_at as string,
+  };
+}
+
+export function listAttachmentsByEntry(
+  sqlite: Sqlite,
+  entryIds: string[],
+): Map<string, Attachment[]> {
+  const map = new Map<string, Attachment[]>();
+  if (entryIds.length === 0) return map;
+  const placeholders = entryIds.map(() => '?').join(',');
+  const rows = sqlite
+    .prepare(
+      `SELECT * FROM attachments
+       WHERE progress_entry_id IN (${placeholders}) AND deleted_at IS NULL
+       ORDER BY created_at, rowid`,
+    )
+    .all(...entryIds) as Record<string, unknown>[];
+  for (const r of rows) {
+    const row: AttachmentRow = {
+      id: r.id as string,
+      taskId: r.task_id as string,
+      progressEntryId: (r.progress_entry_id as string | null) ?? null,
+      uploadedBy: r.uploaded_by as string,
+      originalName: r.original_name as string,
+      mimeType: r.mime_type as string,
+      size: r.size as number,
+      storagePath: r.storage_path as string,
+      deletedAt: (r.deleted_at as string | null) ?? null,
+      createdAt: r.created_at as string,
+    };
+    const key = row.progressEntryId as string;
+    const list = map.get(key) ?? [];
+    list.push(toAttachment(row));
+    map.set(key, list);
+  }
+  return map;
 }
 
 export function toTask(sqlite: Sqlite, row: TaskRow): Task {
@@ -184,8 +260,12 @@ export function listEntries(
   taskId: string,
   opts: { limit?: number; offset?: number } = {},
 ): ProgressEntry[] {
-  const limit = Math.min(Math.max(opts.limit ?? 100, 1), 500);
-  const offset = Math.max(opts.offset ?? 0, 0);
+  const rawLimit = opts.limit ?? 20;
+  const safeLimit = Number.isFinite(rawLimit) ? rawLimit : 20;
+  const rawOffset = opts.offset ?? 0;
+  const safeOffset = Number.isFinite(rawOffset) ? rawOffset : 0;
+  const limit = Math.min(Math.max(Math.trunc(safeLimit), 1), 500);
+  const offset = Math.max(Math.trunc(safeOffset), 0);
   const rows = sqlite
     .prepare(
       `SELECT * FROM progress_entries
@@ -193,20 +273,12 @@ export function listEntries(
        ORDER BY created_at DESC LIMIT ? OFFSET ?`,
     )
     .all(taskId, limit, offset) as Record<string, unknown>[];
-  return rows.map((r) =>
-    toEntry({
-      id: r.id as string,
-      taskId: r.task_id as string,
-      authorId: (r.author_id as string | null) ?? null,
-      type: r.type as string,
-      content: r.content as string,
-      source: r.source as string,
-      attachmentName: (r.attachment_name as string | null) ?? null,
-      editedAt: (r.edited_at as string | null) ?? null,
-      deletedAt: (r.deleted_at as string | null) ?? null,
-      createdAt: r.created_at as string,
-    }),
+  const entries = rows.map((r) => mapEntryRow(r));
+  const attachmentsByEntry = listAttachmentsByEntry(
+    sqlite,
+    entries.map((e) => e.id),
   );
+  return entries.map((e) => toEntry(e, attachmentsByEntry.get(e.id) ?? []));
 }
 
 export function nextEntryTime(sqlite: Sqlite, preferred = nowIso()): string {
@@ -243,6 +315,7 @@ export function insertSystemEntry(
     content,
     source: 'system',
     attachmentName: null,
+    attachments: [],
     editedAt: null,
     deletedAt: null,
     createdAt: ts,
@@ -304,7 +377,8 @@ export function canUnblock(user: User, task: Task): boolean {
 }
 
 export const ALLOWED_MOVES: Record<TaskStatus, TaskStatus[]> = {
-  open: ['forming'],
+  // open -> forming is only possible through claim or Admin owner assignment.
+  open: [],
   forming: ['in_progress'],
   in_progress: ['forming', 'in_review'],
   in_review: ['in_progress', 'done'],
@@ -319,7 +393,8 @@ export function canMoveStatus(user: User, task: Task, target: TaskStatus): boole
     return task.status === 'in_review' && canAccept(user, task);
   }
   if (task.status === 'in_review' && target === 'in_progress') {
-    return canAccept(user, task) || isOwner(user, task);
+    // 打回 (reject) is reserved for the initiator or an Admin — not the Owner.
+    return canAccept(user, task);
   }
   if (target === 'in_review') {
     return isAdmin(user) || isOwner(user, task);

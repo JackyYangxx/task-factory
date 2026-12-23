@@ -47,7 +47,9 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Ctx) {
       createdAt: nowIso(),
     };
     db.insert(invites).values(row).run();
-    return reply.status(201).send({ invite: toInvite(row) });
+    const base = (ctx.publicUrl || `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '');
+    const url = `${base}/invite?code=${encodeURIComponent(row.code)}`;
+    return reply.status(201).send({ invite: toInvite(row), url });
   });
 
   app.get('/invites', async (req) => {

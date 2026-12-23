@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { Modal } from './ui/Overlay';
 import { useToast } from './ui/Toast';
-import { ApiError, createTask } from '../lib/api';
+import { ApiError, attachmentUrl, createTask, updateTask, uploadAttachment } from '../lib/api';
 import type { Priority } from '../lib/types';
 
 const inputClass =
@@ -31,7 +31,10 @@ export function NewTaskDrawer({
   const [dueDate, setDueDate] = useState('');
   const [tags, setTags] = useState('');
   const [repos, setRepos] = useState<RepoRow[]>([]);
+  const [pendingImages, setPendingImages] = useState<File[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   const [titleError, setTitleError] = useState('');
+  const imageRef = useRef<HTMLInputElement>(null);
 
   function reset() {
     setTitle('');
@@ -40,12 +43,23 @@ export function NewTaskDrawer({
     setDueDate('');
     setTags('');
     setRepos([]);
+    setPendingImages([]);
+    setSubmitting(false);
     setTitleError('');
+    if (imageRef.current) imageRef.current.value = '';
   }
 
   function handleClose() {
     reset();
     onClose();
+  }
+
+  function handleImageChange(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) {
+      setPendingImages((prev) => [...prev, ...files]);
+    }
+    if (imageRef.current) imageRef.current.value = '';
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -55,6 +69,8 @@ export function NewTaskDrawer({
       return;
     }
     setTitleError('');
+    setSubmitting(true);
+    let createdTaskId: string | null = null;
     try {
       const task = await createTask({
         title,
@@ -64,12 +80,45 @@ export function NewTaskDrawer({
         tags: tags.split(/[,，]/).map((t) => t.trim()).filter(Boolean),
         repos,
       });
-      showToast(`已创建 ${task.id}「${task.title}」`);
+      createdTaskId = task.id;
+      let imgFailed = 0;
+      let updateFailed = false;
+      if (pendingImages.length > 0) {
+        const snippets: string[] = [];
+        for (const file of pendingImages) {
+          try {
+            const att = await uploadAttachment(task.id, file);
+            snippets.push(`![${file.name}](${attachmentUrl(att.id)})`);
+          } catch {
+            imgFailed += 1;
+          }
+        }
+        if (snippets.length > 0) {
+          const finalDescription = `${description}${description.trim() ? '\n\n' : ''}${snippets.join('\n')}\n`;
+          try {
+            await updateTask(task.id, { description: finalDescription });
+          } catch {
+            updateFailed = true;
+          }
+        }
+      }
+      if (updateFailed) {
+        showToast(`已创建 ${task.id}，但图片描述保存失败，请到编辑中手动补充`, 'error');
+      } else if (imgFailed > 0) {
+        showToast(`已创建 ${task.id}，但有 ${imgFailed} 张图片上传失败`, 'error');
+      } else {
+        showToast(`已创建 ${task.id}「${task.title}」`);
+      }
       reset();
       onCreated?.(task.id);
       onClose();
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : '创建失败，请重试。', 'error');
+      if (createdTaskId) {
+        showToast(`已创建 ${createdTaskId}，但图片上传过程失败，请重试`, 'error');
+      } else {
+        showToast(err instanceof ApiError ? err.message : '创建失败，请重试。', 'error');
+      }
+      setSubmitting(false);
     }
   }
 
@@ -91,9 +140,10 @@ export function NewTaskDrawer({
           <button
             type="submit"
             form="new-task-form"
-            className="min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            disabled={submitting}
+            className="min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            创建 Task
+            {submitting ? '创建中…' : '创建 Task'}
           </button>
         </>
       }
@@ -127,16 +177,65 @@ export function NewTaskDrawer({
           )}
         </label>
 
-        <label className="flex flex-col gap-gutter-xs">
-          <span className={labelClass}>需求描述 (Markdown)</span>
+        <div className="flex flex-col gap-gutter-xs">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <label htmlFor="new-task-description" className={labelClass}>
+              需求描述 (Markdown)
+            </label>
+            <input
+              ref={imageRef}
+              type="file"
+              accept="image/*"
+              multiple
+              aria-label="添加图片"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+            <button
+              type="button"
+              onClick={() => imageRef.current?.click()}
+              disabled={submitting}
+              className="inline-flex items-center gap-1 text-label-sm font-label text-light-primary dark:text-dark-primary hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+              添加图片
+            </button>
+          </div>
           <textarea
+            id="new-task-description"
             rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={'## 目标\n- 描述要解决的问题\n- 验收标准'}
             className={inputClass}
           />
-        </label>
+          {pendingImages.length > 0 && (
+            <div className="flex flex-wrap gap-2" aria-label="待上传图片">
+              {pendingImages.map((file, idx) => (
+                <span
+                  key={`${file.name}-${idx}`}
+                  className="inline-flex items-center gap-1 max-w-[240px] px-2 py-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-label-sm font-label text-light-on-surface dark:text-dark-on-surface"
+                >
+                  <ImagePlus className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`移除图片 ${file.name}`}
+                    onClick={() => setPendingImages((prev) => prev.filter((_, i) => i !== idx))}
+                    className="cursor-pointer hover:text-light-error shrink-0"
+                  >
+                    <X className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {pendingImages.length > 0 && (
+            <p className="text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              图片将在创建 Task 后自动上传，并插入到需求描述末尾。
+            </p>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <label className="flex flex-col gap-gutter-xs">

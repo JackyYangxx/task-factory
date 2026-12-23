@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS attachments (
   mime_type TEXT NOT NULL,
   size INTEGER NOT NULL,
   storage_path TEXT NOT NULL,
+  deleted_at TEXT,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_entries_task ON progress_entries(task_id, created_at);
@@ -120,6 +121,12 @@ export function createDb(dbPath: string): { sqlite: Sqlite; db: Db } {
   }
   sqlite.pragma('foreign_keys = ON');
   sqlite.exec(DDL);
+  // Migration for existing databases created before attachments.deleted_at existed.
+  try {
+    sqlite.exec('ALTER TABLE attachments ADD COLUMN deleted_at TEXT');
+  } catch {
+    // Column already exists — ignore.
+  }
   const db = drizzle(sqlite, { schema });
   return { sqlite, db };
 }

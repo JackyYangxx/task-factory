@@ -5,3 +5,8 @@ dist/
 coverage/
 
 data/
+
+*.tsbuildinfo
+
+.env
+.env.local

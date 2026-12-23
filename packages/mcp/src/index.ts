@@ -1,7 +1,10 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
+import { basename, extname } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import type { ProgressEntry, Task } from '@task-factory/shared';
 
 const rawUrl = (process.env.TASKFACTORY_API_URL ?? 'http://127.0.0.1:3001').replace(/\/+$/, '');
 const API_BASE = rawUrl.endsWith('/api/v1') ? rawUrl : `${rawUrl}/api/v1`;
@@ -14,16 +17,53 @@ interface UserLite {
   systemRole: string;
 }
 
-interface TaskLite {
+type TaskLite = Pick<
+  Task,
+  'id' | 'title' | 'status' | 'priority' | 'ownerId' | 'tags' | 'description' | 'dueDate' | 'updatedAt'
+>;
+
+interface Attachment {
   id: string;
-  title: string;
-  status: string;
-  priority: string;
-  ownerId: string | null;
-  tags: string[];
-  description: string;
-  dueDate: string | null;
-  updatedAt: string;
+  taskId: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+}
+
+type EntryWithAttachments = ProgressEntry & { attachments?: Attachment[] };
+
+const MIME_BY_EXT: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain',
+  '.md': 'text/markdown',
+  '.zip': 'application/zip',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+function mimeForFile(filename: string): string {
+  return MIME_BY_EXT[extname(filename).toLowerCase()] ?? 'application/octet-stream';
+}
+
+function readAttachmentFile(filePath: string): Buffer {
+  try {
+    return readFileSync(filePath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new Error(`附件文件不存在：${filePath}`);
+    if (code === 'EISDIR') throw new Error(`附件路径是目录，不是文件：${filePath}`);
+    throw new Error(
+      `无法读取附件文件 ${filePath}：${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
 }
 
 async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -32,15 +72,16 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
       '未配置 TASKFACTORY_TOKEN。请在 MCP 客户端配置中设置环境变量 TASKFACTORY_TOKEN（在个人设置页生成访问令牌）。',
     );
   }
+  const isForm = body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${TOKEN}`,
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error(`无法连接 Task Factory API：${API_BASE}`);
@@ -57,6 +98,19 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
     throw new Error(err?.message ?? `API 请求失败（${res.status}）`);
   }
   return data as T;
+}
+
+async function uploadAttachment(taskId: string, filePath: string): Promise<Attachment> {
+  const bytes = readAttachmentFile(filePath);
+  const filename = basename(filePath);
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: mimeForFile(filename) }), filename);
+  const res = await api<{ attachment: Attachment }>(
+    'POST',
+    `/tasks/${encodeURIComponent(taskId)}/attachments`,
+    form,
+  );
+  return res.attachment;
 }
 
 function ok(data: unknown) {
@@ -127,8 +181,8 @@ server.tool(
     try {
       const limit = args.entryLimit ?? 10;
       const [taskRes, entriesRes] = await Promise.all([
-        api<{ task: Record<string, unknown> }>('GET', `/tasks/${encodeURIComponent(args.taskId)}`),
-        api<{ entries: Array<Record<string, unknown>> }>(
+        api<{ task: Task }>('GET', `/tasks/${encodeURIComponent(args.taskId)}`),
+        api<{ entries: EntryWithAttachments[] }>(
           'GET',
           `/tasks/${encodeURIComponent(args.taskId)}/entries?limit=${limit}`,
         ),
@@ -152,7 +206,7 @@ server.tool(
     try {
       const limit = args.limit ?? 20;
       const offset = args.offset ?? 0;
-      const res = await api<{ entries: Array<Record<string, unknown>> }>(
+      const res = await api<{ entries: EntryWithAttachments[] }>(
         'GET',
         `/tasks/${encodeURIComponent(args.taskId)}/entries?limit=${limit}&offset=${offset}`,
       );
@@ -165,23 +219,32 @@ server.tool(
 
 server.tool(
   'add_progress',
-  '向指定 Task 提交一条进展（来源自动标记为 mcp）。type=block 会将 Task 置为阻塞状态。',
+  '向指定 Task 提交一条进展（来源自动标记为 mcp）。type=block 会将 Task 置为阻塞状态。可通过 filePath 真实上传本地文件作为附件（图片/PDF/文本/Markdown/ZIP/Office，单文件上限 20MB）。',
   {
     taskId: z.string().describe('Task ID，例如 TF-101'),
     type: z.enum(['progress', 'block', 'milestone']).describe('条目类型'),
-    content: z.string().min(1).describe('进展内容，支持 Markdown'),
-    attachmentName: z.string().optional().describe('附件文件名（可选）'),
+    content: z
+      .string()
+      .optional()
+      .describe('进展内容，支持 Markdown；提供 filePath 时可省略，默认“上传附件：<文件名>”'),
+    filePath: z.string().optional().describe('本地文件路径（可选），会真实上传为附件'),
   },
   async (args) => {
     try {
-      const res = await api<{ entry: Record<string, unknown> }>(
+      const filePath = args.filePath?.trim() || undefined;
+      let content = args.content?.trim() ?? '';
+      if (!content && filePath) content = `上传附件：${basename(filePath)}`;
+      if (!content) throw new Error('请提供 content，或通过 filePath 上传附件。');
+
+      const attachment = filePath ? await uploadAttachment(args.taskId, filePath) : null;
+      const res = await api<{ entry: EntryWithAttachments }>(
         'POST',
         `/tasks/${encodeURIComponent(args.taskId)}/entries`,
         {
           type: args.type,
-          content: args.content,
+          content,
           source: 'mcp',
-          attachmentName: args.attachmentName ?? null,
+          ...(attachment ? { attachmentIds: [attachment.id] } : {}),
         },
       );
       return ok({ entry: res.entry });

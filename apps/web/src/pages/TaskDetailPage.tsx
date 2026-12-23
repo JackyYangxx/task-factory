@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -8,6 +8,8 @@ import {
   ChevronUp,
   ExternalLink,
   GitBranch,
+  Loader2,
+  LogOut,
   Paperclip,
   Pencil,
   Play,
@@ -25,7 +27,6 @@ import {
   ApiError,
   addEntry,
   addMember,
-  allowedTransitions,
   archiveTask,
   canAccept,
   canCancelOrArchive,
@@ -38,15 +39,24 @@ import {
   cancelTask,
   claimTask,
   deleteEntry,
+  leaveTask,
   moveTaskStatus,
   removeMember,
   setOwner,
   unblockTask,
   updateEntry,
   updateMemberResponsibility,
+  uploadAttachment,
   visibleEntries,
 } from '../lib/api';
-import type { EntryType, ProgressEntry, Task, TaskStatus, User } from '../lib/types';
+import type {
+  Attachment,
+  EntryType,
+  ProgressEntry,
+  Task,
+  TaskStatus,
+  User,
+} from '../lib/types';
 import { STATUS_LABEL } from '../lib/types';
 import {
   cn,
@@ -56,6 +66,7 @@ import {
   isOverdue,
 } from '../lib/format';
 import { Markdown } from '../components/Markdown';
+import { AttachmentList } from '../components/AttachmentList';
 import { EditTaskDrawer } from '../components/EditTaskDrawer';
 import { Modal } from '../components/ui/Overlay';
 import { useToast } from '../components/ui/Toast';
@@ -203,7 +214,8 @@ function EntryView({
       ) : (
         <>
           <Markdown content={entry.content} />
-          {entry.attachmentName && (
+          <AttachmentList attachments={entry.attachments} />
+          {entry.attachmentName && (!entry.attachments || entry.attachments.length === 0) && (
             <div className="inline-flex items-center gap-1.5 self-start px-2 py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
               {entry.attachmentName}
@@ -262,8 +274,12 @@ export function TaskDetailPage() {
 
   const [entryType, setEntryType] = useState<EntryType>('progress');
   const [content, setContent] = useState('');
-  const [attachmentName, setAttachmentName] = useState<string | null>(null);
+  const [uploadedAttachments, setUploadedAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
@@ -304,7 +320,8 @@ export function TaskDetailPage() {
   const canEdit = canEditTask(user, task) && !task.archivedAt;
   const canClaimTask = canClaim(user, task);
   const canAcceptNow = canAccept(user, task) && task.status === 'in_review';
-  const transitions = allowedTransitions(user, task);
+  const isOwner = task.ownerId === user.id;
+  const isMember = task.members.some((m) => m.userId === user.id);
   const currentTask: Task = task;
 
   async function move(target: TaskStatus) {
@@ -316,16 +333,56 @@ export function TaskDetailPage() {
     }
   }
 
+  async function handleAttachmentChange(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setUploading(true);
+    const uploaded: Attachment[] = [];
+    for (const file of files) {
+      try {
+        const att = await uploadAttachment(currentTask.id, file);
+        uploaded.push(att);
+      } catch (err) {
+        showToast(
+          err instanceof ApiError ? err.message : `附件「${file.name}」上传失败，请重试。`,
+          'error',
+        );
+      }
+    }
+    if (uploaded.length > 0) {
+      setUploadedAttachments((prev) => [...prev, ...uploaded]);
+    }
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = '';
+  }
+
   async function handlePublish() {
     try {
-      await addEntry(currentTask.id, { type: entryType, content, attachmentName });
+      await addEntry(currentTask.id, {
+        type: entryType,
+        content,
+        attachmentIds: uploadedAttachments.map((a) => a.id),
+      });
       showToast(entryType === 'block' ? '已发布阻塞进展' : '进展已发布');
       setContent('');
-      setAttachmentName(null);
+      setUploadedAttachments([]);
       setEntryType('progress');
       if (fileRef.current) fileRef.current.value = '';
     } catch (e) {
       showToast(e instanceof ApiError ? e.message : '发布失败，请重试。', 'error');
+    }
+  }
+
+  async function handleLeave() {
+    setLeaving(true);
+    try {
+      await leaveTask(currentTask.id);
+      showToast('已退出协作');
+      setLeaveOpen(false);
+    } catch (e) {
+      showToast(e instanceof ApiError ? e.message : '退出协作失败，请重试。', 'error');
+    } finally {
+      setLeaving(false);
     }
   }
 
@@ -537,14 +594,6 @@ export function TaskDetailPage() {
               </button>
             </>
           )}
-          {!canAcceptNow &&
-            transitions.includes('in_progress') &&
-            task.status === 'in_review' && (
-              <button type="button" onClick={() => move('in_progress')} className={secondaryBtn}>
-                <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                退回进行中
-              </button>
-            )}
           {canEdit && (
             <button type="button" onClick={() => setEditOpen(true)} className={secondaryBtn}>
               <Pencil className="w-4 h-4" aria-hidden="true" />
@@ -563,7 +612,7 @@ export function TaskDetailPage() {
           )}
           {canCancelOrArchive(user, task) &&
             !task.archivedAt &&
-            task.status === 'done' && (
+            isEnded && (
               <button
                 type="button"
                 onClick={() => setConfirmAction('archive')}
@@ -721,37 +770,47 @@ export function TaskDetailPage() {
                   <input
                     ref={fileRef}
                     type="file"
+                    multiple
+                    aria-label="上传附件"
                     className="hidden"
-                    onChange={(e) => setAttachmentName(e.target.files?.[0]?.name ?? null)}
+                    onChange={handleAttachmentChange}
                   />
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high"
+                    disabled={uploading}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Paperclip className="w-4 h-4" aria-hidden="true" />
-                    上传附件
+                    {uploading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Paperclip className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    {uploading ? '上传中…' : '上传附件'}
                   </button>
-                  {attachmentName && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-label-sm font-label">
-                      {attachmentName}
+                  {uploadedAttachments.map((att) => (
+                    <span
+                      key={att.id}
+                      className="inline-flex items-center gap-1 max-w-[240px] px-2 py-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-label-sm font-label"
+                    >
+                      <Paperclip className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{att.originalName}</span>
                       <button
                         type="button"
-                        aria-label="移除附件"
-                        onClick={() => {
-                          setAttachmentName(null);
-                          if (fileRef.current) fileRef.current.value = '';
-                        }}
-                        className="cursor-pointer hover:text-light-error"
+                        aria-label={`移除附件 ${att.originalName}`}
+                        onClick={() =>
+                          setUploadedAttachments((prev) => prev.filter((a) => a.id !== att.id))
+                        }
+                        className="cursor-pointer hover:text-light-error shrink-0"
                       >
                         <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
-                  )}
+                  ))}
                   <button
                     type="button"
                     onClick={handlePublish}
-                    disabled={!content.trim()}
+                    disabled={!content.trim() || uploading}
                     className="ml-auto inline-flex items-center justify-center gap-1.5 min-h-[40px] px-gutter-md rounded bg-accent text-white font-title text-label-lg cursor-pointer transition-colors hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     发布进展
@@ -852,16 +911,28 @@ export function TaskDetailPage() {
               <span className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Members（{task.members.length}）
               </span>
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={openAddMember}
-                  className="inline-flex items-center gap-1 text-label-sm font-label text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  添加
-                </button>
-              )}
+              <span className="inline-flex items-center gap-gutter-sm">
+                {isMember && !isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => setLeaveOpen(true)}
+                    className="inline-flex items-center gap-1 text-label-sm font-label text-light-error dark:text-dark-error hover:underline cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                    退出协作
+                  </button>
+                )}
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={openAddMember}
+                    className="inline-flex items-center gap-1 text-label-sm font-label text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    添加
+                  </button>
+                )}
+              </span>
             </div>
             {task.members.length === 0 ? (
               <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -1156,6 +1227,32 @@ export function TaskDetailPage() {
           {confirmAction === 'cancel'
             ? '取消后 Task 状态变为「已取消」，默认不再显示在看板，可在「显示已归档和已取消」中找回。'
             : '归档后 Task 默认不再显示在看板，可在「显示已归档和已取消」中找回。'}
+        </p>
+      </Modal>
+
+      {/* Leave collaboration confirm */}
+      <Modal
+        open={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        title="退出协作？"
+        footer={
+          <>
+            <button type="button" onClick={() => setLeaveOpen(false)} className={secondaryBtn}>
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={handleLeave}
+              disabled={leaving}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {leaving ? '退出中…' : '确认退出'}
+            </button>
+          </>
+        }
+      >
+        <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          退出后你将不再是该 Task 的协作成员，也不再出现在成员列表中。如需再次参与，请联系 Owner 重新添加。
         </p>
       </Modal>
 

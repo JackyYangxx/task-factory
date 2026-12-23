@@ -21,6 +21,10 @@ export type EntryType = (typeof ENTRY_TYPES)[number];
 export const ENTRY_SOURCES = ['web', 'cli', 'mcp', 'api', 'system'] as const;
 export type EntrySource = (typeof ENTRY_SOURCES)[number];
 
+/** Sources a client may submit when creating an entry (server derives web/system). */
+export const ENTRY_INPUT_SOURCES = ['cli', 'mcp', 'api'] as const;
+export type EntryInputSource = (typeof ENTRY_INPUT_SOURCES)[number];
+
 export type SystemRole = 'admin' | 'member';
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -88,6 +92,15 @@ export interface Task {
   members: TaskMember[];
 }
 
+export interface Attachment {
+  id: string;
+  taskId: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+}
+
 export interface ProgressEntry {
   id: string;
   taskId: string;
@@ -96,6 +109,7 @@ export interface ProgressEntry {
   content: string;
   source: EntrySource;
   attachmentName?: string | null;
+  attachments?: Attachment[];
   editedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
@@ -201,8 +215,9 @@ export const moveStatusSchema = z.object({
 export const addEntrySchema = z.object({
   type: z.enum(['progress', 'block', 'milestone']),
   content: z.string().trim().min(1, '进展内容不能为空').max(20000),
-  source: z.enum(ENTRY_SOURCES).optional(),
+  source: z.enum(ENTRY_INPUT_SOURCES).optional(),
   attachmentName: z.string().max(255).nullable().optional(),
+  attachmentIds: z.array(z.string().min(1)).max(10).optional(),
 });
 export type AddEntryInput = z.infer<typeof addEntrySchema>;
 
@@ -245,4 +260,6 @@ export const ERROR_CODES = {
   USERNAME_TAKEN: 'USERNAME_TAKEN',
   WRONG_PASSWORD: 'WRONG_PASSWORD',
   ALREADY_INITIALIZED: 'ALREADY_INITIALIZED',
+  CSRF_FORBIDDEN: 'CSRF_FORBIDDEN',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
 } as const;

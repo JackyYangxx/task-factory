@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '../../..');
 const dataDir = process.env.DATA_DIR ?? join(root, 'data');
 mkdirSync(dataDir, { recursive: true });
 const dbPath = join(dataDir, 'task-factory.db');
-const ctx = createDb(dbPath);
+const ctx = { ...createDb(dbPath), uploadsDir: join(dataDir, 'uploads') };
 
 const reset = process.argv.includes('--reset');
 if (reset) {

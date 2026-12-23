@@ -1,8 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import { eq } from 'drizzle-orm';
 import { apiTokens, sessions, users } from './db/schema.js';
 import { createDb } from './db/client.js';
@@ -15,25 +18,52 @@ import { registerAuthRoutes } from './routes/auth.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerEntryRoutes } from './routes/entries.js';
+import { registerAttachmentRoutes } from './routes/attachments.js';
+import { buildOpenApiSpec } from './openapi.js';
 
 export interface BuildAppOptions {
   dbPath: string;
+  dataDir?: string;
+  publicUrl?: string;
   sessionSecret?: string;
   staticDir?: string;
   logger?: boolean;
 }
 
+const WRITE_METHODS = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
+
+function normalizeOrigin(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return url.origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? false });
   const { sqlite, db } = createDb(options.dbPath);
-  const ctx: Ctx = { db, sqlite };
+  const dataDir = options.dataDir ?? resolve(process.cwd(), 'data');
+  const uploadsDir = join(dataDir, 'uploads');
+  mkdirSync(uploadsDir, { recursive: true });
+  const publicUrl = options.publicUrl?.replace(/\/+$/, '') || undefined;
+  const ctx: Ctx = { db, sqlite, uploadsDir, publicUrl };
 
   app.decorateRequest('currentUser', null);
   app.decorateRequest('authMethod', null);
   registerErrorHandling(app);
 
   await app.register(cookie, {
-    secret: options.sessionSecret ?? 'task-factory-dev-secret',
+    secret: options.sessionSecret ?? process.env.SESSION_SECRET ?? 'task-factory-dev-secret',
+  });
+
+  await app.register(multipart, {
+    limits: {
+      fileSize: 20 * 1024 * 1024,
+      files: 1,
+    },
   });
 
   function resolveUser(req: FastifyRequest): {
@@ -65,24 +95,46 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       return { user: null, method: null };
     }
 
-    const sid = req.cookies?.tf_session;
-    if (sid) {
-      const session = db.select().from(sessions).where(eq(sessions.id, sid)).get();
-      if (session && new Date(session.expiresAt).getTime() > Date.now()) {
-        const owner = db.select().from(users).where(eq(users.id, session.userId)).get() as
-          | UserRow
-          | undefined;
-        if (owner && owner.isActive) {
-          return { user: toPublicUser(owner), method: 'cookie' };
+    const rawCookie = req.cookies?.tf_session;
+    if (rawCookie) {
+      const unsigned = req.unsignCookie(rawCookie);
+      const sid = unsigned.valid ? unsigned.value : null;
+      if (sid) {
+        const session = db.select().from(sessions).where(eq(sessions.id, sid)).get();
+        if (session && new Date(session.expiresAt).getTime() > Date.now()) {
+          const owner = db.select().from(users).where(eq(users.id, session.userId)).get() as
+            | UserRow
+            | undefined;
+          if (owner && owner.isActive) {
+            return { user: toPublicUser(owner), method: 'cookie' };
+          }
         }
       }
     }
     return { user: null, method: null };
   }
 
+  function assertSameOrigin(req: FastifyRequest) {
+    if (!WRITE_METHODS.has(req.method.toUpperCase())) return;
+    const header = req.headers.origin ?? req.headers.referer;
+    if (!header) return;
+    const origin = normalizeOrigin(String(header));
+    const allowed = new Set<string>();
+    const publicOrigin = publicUrl ? normalizeOrigin(publicUrl) : null;
+    if (publicOrigin) allowed.add(publicOrigin);
+    const host = req.headers.host;
+    if (host) {
+      allowed.add(`${req.protocol}://${host}`.toLowerCase());
+    }
+    if (!origin || !allowed.has(origin)) {
+      throw new ApiError(403, 'CSRF_FORBIDDEN', '请求来源不被允许。');
+    }
+  }
+
   await app.register(
     async (api) => {
       api.addHook('preHandler', async (req) => {
+        assertSameOrigin(req);
         const { user, method } = resolveUser(req);
         req.currentUser = user;
         req.authMethod = method;
@@ -92,10 +144,28 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         }
       });
 
+      // OpenAPI document + Swagger UI (protected by the API auth hook above).
+      const spec = buildOpenApiSpec(publicUrl);
+      await api.register(swagger, {
+        mode: 'static',
+        specification: { document: spec as any },
+      });
+      api.get('/openapi.json', async () => spec);
+      await api.register(swaggerUi, {
+        routePrefix: '/docs',
+        indexPrefix: '/api/v1',
+        uiConfig: {
+          url: '/api/v1/openapi.json',
+          docExpansion: 'list',
+          deepLinking: true,
+        },
+      });
+
       registerAuthRoutes(api, ctx);
       registerAdminRoutes(api, ctx);
       registerTaskRoutes(api, ctx);
       registerEntryRoutes(api, ctx);
+      registerAttachmentRoutes(api, ctx);
     },
     { prefix: '/api/v1' },
   );

@@ -4,10 +4,17 @@ import type { ProgressEntry, Task, User } from './types';
 import {
   allowedTransitions,
   canAccept,
+  canCancelOrArchive,
   canClaim,
   canEditTask,
+  canManageMembers,
   canMoveStatus,
+  canUnblock,
   canWriteEntry,
+  isAdmin,
+  isTaskInitiator,
+  isTaskMember,
+  isTaskOwner,
   latestEntry,
   moveLabel,
   visibleEntries,
@@ -91,9 +98,12 @@ describe('permission helpers', () => {
     expect(canAccept(owner, review)).toBe(false);
     expect(canAccept(initiator, review)).toBe(true);
     expect(canMoveStatus(owner, review, 'done')).toBe(false);
+    expect(canMoveStatus(owner, review, 'in_progress')).toBe(false);
     expect(canMoveStatus(initiator, review, 'done')).toBe(true);
     expect(canMoveStatus(initiator, review, 'in_progress')).toBe(true);
+    expect(canMoveStatus(admin, review, 'in_progress')).toBe(true);
     expect(canMoveStatus(outsider, review, 'in_progress')).toBe(false);
+    expect(allowedTransitions(owner, review)).toEqual([]);
 
     const progress = makeTask({ ownerId: owner.id, status: 'in_progress' });
     expect(canMoveStatus(owner, progress, 'done')).toBe(false);
@@ -113,6 +123,92 @@ describe('permission helpers', () => {
     expect(canWriteEntry(initiator, task)).toBe(true);
     expect(canWriteEntry(admin, task)).toBe(true);
     expect(canWriteEntry(outsider, task)).toBe(false);
+  });
+
+  it('handles nullable users and role-predicate helpers', () => {
+    const task = makeTask({
+      ownerId: owner.id,
+      members: [{ userId: outsider.id, responsibility: '实现' }],
+    });
+    expect(isAdmin(admin)).toBe(true);
+    expect(isAdmin(owner)).toBe(false);
+    expect(isAdmin(null)).toBe(false);
+    expect(isTaskOwner(owner, task)).toBe(true);
+    expect(isTaskOwner(initiator, task)).toBe(false);
+    expect(isTaskOwner(null, task)).toBe(false);
+    expect(isTaskInitiator(initiator, task)).toBe(true);
+    expect(isTaskInitiator(owner, task)).toBe(false);
+    expect(isTaskMember(outsider, task)).toBe(true);
+    expect(isTaskMember(owner, task)).toBe(false);
+    expect(isTaskMember(null, task)).toBe(false);
+    expect(canClaim(null, makeTask())).toBe(false);
+    expect(canClaim(outsider, makeTask({ status: 'open', ownerId: owner.id }))).toBe(false);
+    expect(canEditTask(null, task)).toBe(false);
+    expect(canWriteEntry(null, task)).toBe(false);
+  });
+
+  it('limits member management and unblocking to admin, owner and initiator as specified', () => {
+    const task = makeTask({
+      ownerId: owner.id,
+      status: 'in_progress',
+      members: [{ userId: outsider.id, responsibility: '实现' }],
+    });
+    for (const actor of [admin, owner]) {
+      expect(canManageMembers(actor, task)).toBe(true);
+    }
+    for (const actor of [initiator, outsider, null]) {
+      expect(canManageMembers(actor, task)).toBe(false);
+    }
+    expect(canManageMembers(outsider, task)).toBe(false);
+
+    for (const actor of [admin, initiator, owner]) {
+      expect(canCancelOrArchive(actor, task)).toBe(true);
+      expect(canUnblock(actor, task)).toBe(true);
+    }
+    for (const actor of [outsider, null]) {
+      expect(canCancelOrArchive(actor, task)).toBe(false);
+      expect(canUnblock(actor, task)).toBe(false);
+    }
+  });
+
+  it('keeps initiator and members out of status moves and exposes labels', () => {
+    const forming = makeTask({ ownerId: owner.id, status: 'forming' });
+    expect(canMoveStatus(owner, forming, 'in_progress')).toBe(true);
+    expect(canMoveStatus(admin, forming, 'in_progress')).toBe(true);
+    expect(canMoveStatus(initiator, forming, 'in_progress')).toBe(false);
+    expect(canMoveStatus(outsider, forming, 'in_progress')).toBe(false);
+    expect(allowedTransitions(initiator, forming)).toEqual([]);
+
+    const progress = makeTask({ ownerId: owner.id, status: 'in_progress' });
+    for (const actor of [initiator, outsider, null]) {
+      expect(canMoveStatus(actor, progress, 'in_review')).toBe(false);
+      expect(canMoveStatus(actor, progress, 'forming')).toBe(false);
+    }
+    expect(canMoveStatus(initiator, progress, 'in_review')).toBe(false);
+    expect(canMoveStatus(admin, progress, 'in_review')).toBe(true);
+    expect(canMoveStatus(admin, progress, 'forming')).toBe(true);
+
+    const review = makeTask({ ownerId: owner.id, status: 'in_review' });
+    expect(canMoveStatus(admin, review, 'done')).toBe(true);
+    expect(canMoveStatus(admin, review, 'in_progress')).toBe(true);
+    expect(canMoveStatus(owner, review, 'done')).toBe(false);
+    expect(canMoveStatus(owner, review, 'in_progress')).toBe(false);
+    expect(canMoveStatus(outsider, review, 'done')).toBe(false);
+
+    const done = makeTask({ ownerId: owner.id, status: 'done' });
+    const cancelled = makeTask({ ownerId: owner.id, status: 'cancelled' });
+    expect(allowedTransitions(admin, done)).toEqual([]);
+    expect(allowedTransitions(admin, cancelled)).toEqual([]);
+    expect(canAccept(admin, review)).toBe(true);
+    expect(canAccept(initiator, review)).toBe(true);
+    expect(canAccept(owner, review)).toBe(false);
+    expect(canAccept(outsider, review)).toBe(false);
+
+    expect(moveLabel('forming', 'in_progress')).toBe('开始执行');
+    expect(moveLabel('in_progress', 'forming')).toBe('回退到组队中');
+    expect(moveLabel('in_progress', 'in_review')).toBe('提交验收');
+    expect(moveLabel('in_review', 'in_progress')).toBe('打回进行中');
+    expect(moveLabel('in_review', 'done')).toBe('验收通过');
   });
 });
 
@@ -138,5 +234,40 @@ describe('timeline helpers', () => {
 
   it('returns the latest non-system entry for card summary', () => {
     expect(latestEntry(db, 'TF-101')?.id).toBe('3');
+  });
+
+  it('ignores system events even when they are newest and scopes entries by task', () => {
+    const withNewestSystem = {
+      ...db,
+      entries: [
+        ...entries,
+        {
+          ...base,
+          id: '5',
+          authorId: null,
+          type: 'system' as const,
+          content: 'system newest',
+          source: 'system' as const,
+          createdAt: '2026-01-10T00:00:00.000Z',
+        },
+        {
+          ...base,
+          id: '6',
+          taskId: 'TF-102',
+          authorId: owner.id,
+          type: 'progress' as const,
+          content: 'other task',
+          createdAt: '2026-01-11T00:00:00.000Z',
+        },
+      ],
+    };
+    expect(latestEntry(withNewestSystem, 'TF-101')?.id).toBe('3');
+    expect(visibleEntries(withNewestSystem, 'TF-101').map((e) => e.id)).toEqual([
+      '5',
+      '3',
+      '2',
+      '1',
+    ]);
+    expect(visibleEntries(withNewestSystem, 'TF-102').map((e) => e.id)).toEqual(['6']);
   });
 });

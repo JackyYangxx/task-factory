@@ -180,7 +180,9 @@ export function TaskCardContent({
         >
           {task.title}
         </h3>
-        {(task.tags.length > 0 || task.teamSizeTarget) && (
+        {(task.tags.length > 0 ||
+          task.teamSizeTarget ||
+          (task.dueDate && task.status !== 'open')) && (
           <div className="flex flex-wrap items-center gap-1 mb-gutter-sm">
             {task.tags.map((tag) => (
               <TagChip key={tag} tag={tag} />
@@ -188,6 +190,19 @@ export function TaskCardContent({
             {task.teamSizeTarget && !isDone && !isCancelled ? (
               <span className="px-2 py-0.5 rounded whitespace-nowrap shrink-0 bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                 目标 {task.teamSizeTarget} 人
+              </span>
+            ) : null}
+            {task.dueDate && task.status !== 'open' ? (
+              <span
+                className={cn(
+                  'px-2 py-0.5 rounded whitespace-nowrap shrink-0 font-label text-label-sm tabular-nums',
+                  overdue
+                    ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container'
+                    : 'bg-light-surface-container-low text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant',
+                )}
+              >
+                {formatCompact(new Date(`${task.dueDate}T00:00:00`).toISOString())}{' '}
+                {overdue ? '逾期' : '截止'}
               </span>
             ) : null}
           </div>

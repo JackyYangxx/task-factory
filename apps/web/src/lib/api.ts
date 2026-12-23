@@ -2,6 +2,7 @@ import { ApiError, request } from './http';
 import { resetSnapshotLoggedOut, setSnapshot } from './db';
 import type {
   ApiToken,
+  Attachment,
   Db,
   EntrySource,
   EntryType,
@@ -18,11 +19,46 @@ export { ApiError };
 
 // ---------------------------------------------------------------- queries / snapshot
 
-export async function refreshAll(): Promise<void> {
-  let user: User;
+let refreshInFlight: Promise<void> | null = null;
+
+async function doRefreshAll(): Promise<void> {
   try {
     const me = await request<{ user: User }>('GET', '/auth/me');
-    user = me.user;
+    const user = me.user;
+
+    const [usersRes, tasksRes] = await Promise.all([
+      request<{ users: User[] }>('GET', '/users'),
+      request<{ tasks: Task[] }>('GET', '/tasks?includeArchived=1'),
+    ]);
+    const tasks = tasksRes.tasks;
+
+    const entriesArrays = await Promise.all(
+      tasks.map((t) =>
+        request<{ entries: ProgressEntry[] }>(
+          'GET',
+          `/tasks/${encodeURIComponent(t.id)}/entries?limit=200`,
+        ).then((r) => r.entries),
+      ),
+    );
+
+    const [tokensRes, invitesRes] = await Promise.all([
+      user.systemRole === 'admin'
+        ? request<{ tokens: ApiToken[] }>('GET', '/admin/tokens')
+        : request<{ tokens: ApiToken[] }>('GET', '/tokens'),
+      user.systemRole === 'admin'
+        ? request<{ invites: Invite[] }>('GET', '/invites')
+        : Promise.resolve({ invites: [] as Invite[] }),
+    ]);
+
+    setSnapshot({
+      ready: true,
+      currentUser: user,
+      users: usersRes.users,
+      tasks,
+      entries: entriesArrays.flat(),
+      invites: invitesRes.invites,
+      apiTokens: tokensRes.tokens,
+    });
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) {
       resetSnapshotLoggedOut();
@@ -30,40 +66,14 @@ export async function refreshAll(): Promise<void> {
     }
     throw e;
   }
+}
 
-  const [usersRes, tasksRes] = await Promise.all([
-    request<{ users: User[] }>('GET', '/users'),
-    request<{ tasks: Task[] }>('GET', '/tasks?includeArchived=1'),
-  ]);
-  const tasks = tasksRes.tasks;
-
-  const entriesArrays = await Promise.all(
-    tasks.map((t) =>
-      request<{ entries: ProgressEntry[] }>(
-        'GET',
-        `/tasks/${encodeURIComponent(t.id)}/entries?limit=200`,
-      ).then((r) => r.entries),
-    ),
-  );
-
-  const [tokensRes, invitesRes] = await Promise.all([
-    user.systemRole === 'admin'
-      ? request<{ tokens: ApiToken[] }>('GET', '/admin/tokens')
-      : request<{ tokens: ApiToken[] }>('GET', '/tokens'),
-    user.systemRole === 'admin'
-      ? request<{ invites: Invite[] }>('GET', '/invites')
-      : Promise.resolve({ invites: [] as Invite[] }),
-  ]);
-
-  setSnapshot({
-    ready: true,
-    currentUser: user,
-    users: usersRes.users,
-    tasks,
-    entries: entriesArrays.flat(),
-    invites: invitesRes.invites,
-    apiTokens: tokensRes.tokens,
+export function refreshAll(): Promise<void> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = doRefreshAll().finally(() => {
+    refreshInFlight = null;
   });
+  return refreshInFlight;
 }
 
 export function visibleEntries(db: Db, taskId: string): ProgressEntry[] {
@@ -130,7 +140,7 @@ export function canClaim(user: User | null, task: Task): boolean {
 }
 
 const ALLOWED_MOVES: Record<TaskStatus, TaskStatus[]> = {
-  open: ['forming'],
+  open: [],
   forming: ['in_progress'],
   in_progress: ['forming', 'in_review'],
   in_review: ['in_progress', 'done'],
@@ -150,7 +160,7 @@ export function canMoveStatus(
     return task.status === 'in_review' && canAccept(user, task);
   }
   if (task.status === 'in_review' && target === 'in_progress') {
-    return canAccept(user, task) || isTaskOwner(user, task);
+    return canAccept(user, task);
   }
   if (task.status === 'in_progress' && target === 'forming') {
     return isAdmin(user) || isTaskOwner(user, task);
@@ -183,6 +193,10 @@ export function allowedTransitions(user: User | null, task: Task): TaskStatus[] 
 }
 
 // ---------------------------------------------------------------- auth
+
+export async function fetchAuthStatus(): Promise<{ initialized: boolean }> {
+  return request<{ initialized: boolean }>('GET', '/auth/status');
+}
 
 export async function login(username: string, password: string): Promise<User> {
   const res = await request<{ user: User }>('POST', '/auth/login', { username, password });
@@ -314,6 +328,32 @@ export async function setOwner(taskId: string, userId: string | null): Promise<T
   return res.task;
 }
 
+export async function leaveTask(taskId: string): Promise<Task> {
+  const res = await request<{ task: Task }>(
+    'POST',
+    `/tasks/${encodeURIComponent(taskId)}/leave`,
+  );
+  await refreshAll();
+  return res.task;
+}
+
+// ---------------------------------------------------------------- attachments
+
+export async function uploadAttachment(taskId: string, file: File): Promise<Attachment> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await request<{ attachment: Attachment }>(
+    'POST',
+    `/tasks/${encodeURIComponent(taskId)}/attachments`,
+    form,
+  );
+  return res.attachment;
+}
+
+export function attachmentUrl(id: string): string {
+  return `/api/v1/attachments/${encodeURIComponent(id)}`;
+}
+
 // ---------------------------------------------------------------- entries
 
 export async function addEntry(
@@ -323,6 +363,7 @@ export async function addEntry(
     content: string;
     source?: EntrySource;
     attachmentName?: string | null;
+    attachmentIds?: string[];
   },
 ): Promise<ProgressEntry> {
   const res = await request<{ entry: ProgressEntry }>(
@@ -399,12 +440,16 @@ export async function updateMemberResponsibility(
 
 // ---------------------------------------------------------------- admin
 
-export async function createInvite(): Promise<{ invite: Invite; url: string }> {
-  const res = await request<{ invite: Invite }>('POST', '/invites', {});
+export async function createInvite(
+  expiresInDays = 7,
+): Promise<{ invite: Invite; url: string }> {
+  const res = await request<{ invite: Invite; url?: string }>('POST', '/invites', {
+    expiresInDays,
+  });
   await refreshAll();
   return {
     invite: res.invite,
-    url: `${window.location.origin}/invite?code=${res.invite.code}`,
+    url: res.url ?? `${window.location.origin}/invite?code=${res.invite.code}`,
   };
 }
 

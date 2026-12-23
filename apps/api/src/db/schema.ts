@@ -118,6 +118,7 @@ export const attachments = sqliteTable('attachments', {
   mimeType: text('mime_type').notNull(),
   size: integer('size').notNull(),
   storagePath: text('storage_path').notNull(),
+  deletedAt: text('deleted_at'),
   createdAt: text('created_at').notNull(),
 });
 

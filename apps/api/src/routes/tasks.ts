@@ -228,9 +228,9 @@ export function registerTaskRoutes(app: FastifyInstance, ctx: Ctx) {
         throw new ApiError(403, 'FORBIDDEN', '仅发起人或 Admin 可以验收通过。');
       }
       if (task.status === 'in_review' && target === 'in_progress') {
-        throw new ApiError(403, 'FORBIDDEN', '仅发起人、Owner 或 Admin 可以打回。');
+        throw new ApiError(403, 'FORBIDDEN', '仅发起人或 Admin 可以打回待验收的 Task。');
       }
-      throw new ApiError(409, 'STATE_CONFLICT', '当前状态不能直接流转到目标状态。');
+      throw new ApiError(403, 'FORBIDDEN', '当前账号无权执行该状态流转。');
     }
     const from = task.status;
     let msg = `${user.name} 将状态切换为「${STATUS_LABEL[target]}」`;
@@ -275,6 +275,12 @@ export function registerTaskRoutes(app: FastifyInstance, ctx: Ctx) {
     const { task } = taskOrThrow(id);
     if (!canCancelOrArchive(user, task)) {
       throw new ApiError(403, 'FORBIDDEN', '只有 Owner、发起人或 Admin 可以归档 Task。');
+    }
+    if (task.archivedAt) {
+      return { task };
+    }
+    if (task.status !== 'done' && task.status !== 'cancelled') {
+      throw new ApiError(409, 'STATE_CONFLICT', '仅已完成或已取消的 Task 可以归档。');
     }
     const at = nowIso();
     const run = sqlite.transaction(() => {
@@ -342,6 +348,8 @@ export function registerTaskRoutes(app: FastifyInstance, ctx: Ctx) {
         })
         .where(eq(tasks.id, id))
         .run();
+      // Owner must not remain in task_members.
+      sqlite.prepare('DELETE FROM task_members WHERE task_id = ? AND user_id = ?').run(id, next.id);
       insertSystemEntry(
         sqlite,
         id,
@@ -423,6 +431,25 @@ export function registerTaskRoutes(app: FastifyInstance, ctx: Ctx) {
     const run = sqlite.transaction(() => {
       sqlite.prepare('DELETE FROM task_members WHERE task_id = ? AND user_id = ?').run(id, userId);
       insertSystemEntry(sqlite, id, `${user.name} 将 ${target?.name ?? '成员'} 移出协作 Member`);
+    });
+    run();
+    return { task: toTask(sqlite, findTaskRow(id)) };
+  });
+
+  // --------------------------------------------------------------- leave
+  app.post('/tasks/:id/leave', async (req) => {
+    const user = requireUser(req);
+    const { id } = req.params as { id: string };
+    const { task } = taskOrThrow(id);
+    if (task.ownerId === user.id) {
+      throw new ApiError(409, 'STATE_CONFLICT', 'Owner 不能退出协作，请先由 Admin 转让 Owner。');
+    }
+    if (!task.members.some((m) => m.userId === user.id)) {
+      throw new ApiError(403, 'FORBIDDEN', '你不是该 Task 的协作 Member。');
+    }
+    const run = sqlite.transaction(() => {
+      sqlite.prepare('DELETE FROM task_members WHERE task_id = ? AND user_id = ?').run(id, user.id);
+      insertSystemEntry(sqlite, id, `${user.name} 退出了协作 Member`);
     });
     run();
     return { task: toTask(sqlite, findTaskRow(id)) };

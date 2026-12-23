@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, extname, join } from 'node:path';
+import { STATUS_LABEL, type ProgressEntry, type TaskStatus } from '@task-factory/shared';
 
 interface Config {
   server: string;
@@ -19,8 +20,39 @@ interface TaskLite {
   description: string;
 }
 
+interface Attachment {
+  id: string;
+  taskId: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+}
+
+type EntryWithAttachments = ProgressEntry & { attachments?: Attachment[] };
+
 const CONFIG_DIR = join(homedir(), '.tfactory');
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
+
+const MIME_BY_EXT: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain',
+  '.md': 'text/markdown',
+  '.zip': 'application/zip',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+function mimeForFile(filename: string): string {
+  return MIME_BY_EXT[extname(filename).toLowerCase()] ?? 'application/octet-stream';
+}
 
 function readConfig(): Config | null {
   try {
@@ -46,15 +78,16 @@ function resolveConfig(): Config {
 }
 
 async function api<T>(cfg: Config, method: string, path: string, body?: unknown): Promise<T> {
+  const isForm = body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(`${cfg.server}/api/v1${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${cfg.token}`,
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error(`无法连接服务器 ${cfg.server}，请确认服务已启动。`);
@@ -71,6 +104,33 @@ async function api<T>(cfg: Config, method: string, path: string, body?: unknown)
     throw new Error(err?.message ?? `请求失败（${res.status}）`);
   }
   return data as T;
+}
+
+function readAttachmentFile(filePath: string): Buffer {
+  try {
+    return readFileSync(filePath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new Error(`附件文件不存在：${filePath}`);
+    if (code === 'EISDIR') throw new Error(`附件路径是目录，不是文件：${filePath}`);
+    throw new Error(
+      `无法读取附件文件 ${filePath}：${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+async function uploadAttachment(cfg: Config, taskId: string, filePath: string): Promise<Attachment> {
+  const bytes = readAttachmentFile(filePath);
+  const filename = basename(filePath);
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: mimeForFile(filename) }), filename);
+  const res = await api<{ attachment: Attachment }>(
+    cfg,
+    'POST',
+    `/tasks/${encodeURIComponent(taskId)}/attachments`,
+    form,
+  );
+  return res.attachment;
 }
 
 function parseArgs(args: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
@@ -98,15 +158,6 @@ function readStdin(): string {
   return readFileSync(0, 'utf8');
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  open: '待认领',
-  forming: '组队中',
-  in_progress: '进行中',
-  in_review: '待验收',
-  done: '已完成',
-  cancelled: '已取消',
-};
-
 function printHelp() {
   console.log(`Task Factory CLI
 
@@ -116,6 +167,11 @@ function printHelp() {
   tfactory tasks list [--mine] [--status <status>] [--owner <id|me>] [--json]
   tfactory tasks show <task-id> [--json]
   tfactory progress add <task-id> --type progress|block|milestone --message <text|-> [--file <path>] [--json]
+
+说明:
+  --file <path>  读取本地文件并真实上传为附件（图片/PDF/文本/Markdown/ZIP/Office，
+                 单文件上限 20MB）；提供 --file 时可省略 --message
+  --message -    从标准输入读取进展内容
 
 环境变量:
   TASKFACTORY_API_URL   覆盖服务器地址
@@ -185,8 +241,9 @@ async function main() {
       return;
     }
     for (const t of tasks) {
+      const label = STATUS_LABEL[t.status as TaskStatus] ?? t.status;
       console.log(
-        `${t.id.padEnd(7)} ${(STATUS_LABEL[t.status] ?? t.status).padEnd(4)} ${t.priority.padEnd(6)} ${t.title}`,
+        `${t.id.padEnd(7)} ${label.padEnd(4)} ${t.priority.padEnd(6)} ${t.title}`,
       );
     }
     return;
@@ -198,7 +255,7 @@ async function main() {
     if (!id) throw new Error('用法：tfactory tasks show <task-id>');
     const [taskRes, entriesRes] = await Promise.all([
       api<{ task: TaskLite & Record<string, unknown> }>(cfg, 'GET', `/tasks/${encodeURIComponent(id)}`),
-      api<{ entries: Array<Record<string, unknown>> }>(
+      api<{ entries: EntryWithAttachments[] }>(
         cfg,
         'GET',
         `/tasks/${encodeURIComponent(id)}/entries?limit=20`,
@@ -210,14 +267,24 @@ async function main() {
     }
     const t = taskRes.task;
     console.log(`${t.id}  ${t.title}`);
-    console.log(`状态: ${STATUS_LABEL[t.status] ?? t.status} · 优先级: ${t.priority} · 截止: ${t.dueDate ?? '—'}`);
+    console.log(
+      `状态: ${STATUS_LABEL[t.status as TaskStatus] ?? t.status} · 优先级: ${t.priority} · 截止: ${t.dueDate ?? '—'}`,
+    );
     console.log(`标签: ${(t.tags ?? []).join(', ') || '—'}`);
     if (t.description) {
       console.log('\n需求描述:\n' + t.description);
     }
     console.log('\n最近进展:');
     for (const e of entriesRes.entries.slice(0, 10)) {
-      console.log(`- [${String(e.type)} · ${String(e.source)}] ${String(e.content).replace(/\n/g, ' ')} (${String(e.createdAt).slice(0, 16).replace('T', ' ')})`);
+      const attachmentNames = (e.attachments ?? [])
+        .map((a) => a.originalName)
+        .filter((n): n is string => Boolean(n));
+      if (attachmentNames.length === 0 && e.attachmentName) attachmentNames.push(e.attachmentName);
+      const attachmentSuffix =
+        attachmentNames.length > 0 ? ` [附件: ${attachmentNames.join(', ')}]` : '';
+      console.log(
+        `- [${String(e.type)} · ${String(e.source)}] ${String(e.content).replace(/\n/g, ' ')}${attachmentSuffix} (${String(e.createdAt).slice(0, 16).replace('T', ' ')})`,
+      );
     }
     return;
   }
@@ -225,32 +292,47 @@ async function main() {
   if (command === 'progress' && subcommand === 'add') {
     const { positional, flags } = parseArgs(rest);
     const taskId = positional[0];
+    const usage =
+      '用法：tfactory progress add <task-id> --type progress|block|milestone --message <text|-> [--file <path>] [--json]';
     if (!taskId) {
-      throw new Error(
-        '用法：tfactory progress add <task-id> --type progress|block|milestone --message <text|->',
-      );
+      throw new Error(usage);
     }
     const type = typeof flags.type === 'string' ? flags.type : 'progress';
     if (!['progress', 'block', 'milestone'].includes(type)) {
       throw new Error('--type 必须是 progress / block / milestone 之一。');
     }
+    if (flags.file === true) {
+      throw new Error('--file 需要一个文件路径。\n' + usage);
+    }
+    const filePath = typeof flags.file === 'string' ? flags.file : null;
     let content = typeof flags.message === 'string' ? flags.message : '';
     if (content === '-') content = readStdin();
-    const attachmentName = typeof flags.file === 'string' ? basename(flags.file) : null;
+    const attachmentName = filePath ? basename(filePath) : null;
     if (!content.trim() && attachmentName) content = `上传附件：${attachmentName}`;
     if (!content.trim()) {
-      throw new Error('请通过 --message <text|-> 提供进展内容。');
+      throw new Error('请通过 --message <text|-> 提供进展内容，或通过 --file <path> 上传附件。');
     }
-    const res = await api<{ entry: Record<string, unknown> }>(
+
+    const attachment = filePath ? await uploadAttachment(cfg, taskId, filePath) : null;
+    const res = await api<{ entry: EntryWithAttachments }>(
       cfg,
       'POST',
       `/tasks/${encodeURIComponent(taskId)}/entries`,
-      { type, content: content.trim(), source: 'cli', attachmentName },
+      {
+        type,
+        content: content.trim(),
+        source: 'cli',
+        ...(attachment ? { attachmentIds: [attachment.id] } : {}),
+      },
     );
     if (flags.json) {
       console.log(JSON.stringify(res.entry, null, 2));
     } else {
-      console.log(`已提交进展 ${String(res.entry.id)} → ${taskId}（${type}）`);
+      const attachmentLabel = attachment?.originalName ?? attachmentName;
+      const attachmentSuffix = attachmentLabel ? `，附件：${attachmentLabel}` : '';
+      console.log(
+        `已提交进展 ${String(res.entry.id)} → ${taskId}（${type}）${attachmentSuffix}`,
+      );
     }
     return;
   }

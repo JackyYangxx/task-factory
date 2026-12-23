@@ -4,6 +4,7 @@ import { Eye, EyeOff, Layers } from 'lucide-react';
 import {
   ApiError,
   createFirstAdmin,
+  fetchAuthStatus,
   login,
   registerWithInvite,
 } from '../lib/api';
@@ -26,10 +27,29 @@ export function LoginPage() {
   const inviteCode = searchParams.get('code') ?? '';
   const isInvitePath = location.pathname === '/invite';
   const [tab, setTab] = useState<Tab>(isInvitePath || inviteCode ? 'invite' : 'login');
+  const [initialized, setInitialized] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const from = (location.state as { from?: string } | null)?.from;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAuthStatus()
+      .then((res) => {
+        if (cancelled) return;
+        setInitialized(res.initialized);
+        if (!res.initialized && !isInvitePath && !inviteCode) {
+          setTab('admin');
+        }
+      })
+      .catch(() => {
+        // Silently fall back to default login behavior; backend will validate on submit.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isInvitePath, inviteCode]);
 
   useEffect(() => {
     if (isInvitePath || inviteCode) {
@@ -88,7 +108,10 @@ export function LoginPage() {
       setError('请填写完整的姓名、账号，并设置至少 8 位密码。');
       return;
     }
-    run(() => createFirstAdmin({ name: adminName, username: adminUsername, password: adminPassword }));
+    run(async () => {
+      await createFirstAdmin({ name: adminName, username: adminUsername, password: adminPassword });
+      setInitialized(true);
+    });
   }
 
   return (
@@ -255,9 +278,9 @@ export function LoginPage() {
         )}
 
         {tab === 'admin' &&
-          (db.users.length > 0 ? (
+          (initialized === true || db.users.length > 0 ? (
             <div className="flex flex-col gap-gutter-md text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <p>系统已完成初始化，请直接使用已有账号登录。</p>
+              <p>系统已完成初始化，请直接使用账号登录。</p>
               <button
                 type="button"
                 onClick={() => switchTab('login')}
