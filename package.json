@@ -1,0 +1,21 @@
+{
+  "name": "task-factory",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "pnpm --filter @task-factory/web dev",
+    "build": "pnpm --filter @task-factory/shared build && pnpm --filter @task-factory/api build && pnpm --filter @task-factory/web build && pnpm --filter @task-factory/cli build && pnpm --filter @task-factory/mcp build",
+    "preview": "pnpm --filter @task-factory/web preview",
+    "test": "pnpm --filter @task-factory/shared build && pnpm --filter @task-factory/api test && pnpm --filter @task-factory/web test",
+    "dev:api": "pnpm --filter @task-factory/api dev",
+    "dev:web": "pnpm --filter @task-factory/web dev",
+    "seed": "pnpm --filter @task-factory/api seed",
+    "start": "node apps/api/dist/index.js"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "better-sqlite3"
+    ]
+  }
+}

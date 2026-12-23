@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Fira Sans', 'Noto Sans SC', 'PingFang SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  .theme-switching *,
+  .theme-switching *::before,
+  .theme-switching *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  body {
+    @apply bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .dot-grid {
+    background-image: radial-gradient(circle, rgba(100, 116, 139, 0.25) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .dark .dot-grid {
+    background-image: radial-gradient(circle, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+  }
+  .prose-tf {
+    @apply text-body-sm text-light-on-surface dark:text-dark-on-surface;
+  }
+  .prose-tf h2 {
+    @apply font-title text-title-md mt-3 mb-1 first:mt-0;
+  }
+  .prose-tf h3 {
+    @apply font-title text-body-md font-semibold mt-3 mb-1 first:mt-0;
+  }
+  .prose-tf p {
+    @apply my-1.5;
+  }
+  .prose-tf ul {
+    @apply list-disc pl-5 my-1.5 space-y-0.5;
+  }
+  .prose-tf ol {
+    @apply list-decimal pl-5 my-1.5 space-y-0.5;
+  }
+  .prose-tf code {
+    @apply font-label text-label-sm px-1 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high;
+  }
+  .prose-tf pre {
+    @apply font-label text-label-sm p-3 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high overflow-x-auto my-2;
+  }
+  .prose-tf pre code {
+    @apply bg-transparent p-0;
+  }
+  .prose-tf a {
+    @apply text-light-primary dark:text-dark-primary underline underline-offset-2;
+  }
+  .prose-tf blockquote {
+    @apply border-l-2 border-light-outline-variant dark:border-dark-outline-variant pl-3 text-light-on-surface-variant dark:text-dark-on-surface-variant;
+  }
+  .prose-tf strong {
+    @apply font-semibold;
+  }
+}

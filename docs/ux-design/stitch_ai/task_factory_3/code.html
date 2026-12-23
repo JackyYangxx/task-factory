@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人设置 — Task Factory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-teal': '#1E40AF',
+        'brand-secondary': '#0284C7',
+        'accent': '#003D99',
+        'accent-hover': '#00288E',
+        'ring': '#1E40AF',
+        'status-todo': '#475569',
+        'status-teaming': '#0284C7',
+        'status-progress': '#1D4ED8',
+        'status-review': '#B45309',
+        'status-done': '#15803D',
+        'status-blocked': '#DC2626',
+        'priority-high': '#DC2626',
+        'priority-medium': '#B45309',
+        'priority-low': '#475569',
+        'light-primary': '#00288E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E3A8A',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F2FE',
+        'light-on-secondary-container': '#0C4A6E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-on-surface': '#0F172A',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-surface-container-highest': '#94A3B8',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'dark-primary': '#93C5FD',
+        'dark-on-primary': '#002584',
+        'dark-primary-container': '#1E3A8A',
+        'dark-on-primary-container': '#DBEAFE',
+        'dark-secondary': '#38BDF8',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#0C4A6E',
+        'dark-on-secondary-container': '#E0F2FE',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B0F19',
+        'dark-on-background': '#E2E8F0',
+        'dark-surface': '#0B0F19',
+        'dark-on-surface': '#E2E8F0',
+        'dark-surface-container-lowest': '#070A12',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#161F30',
+        'dark-surface-container-high': '#1E293B',
+        'dark-surface-container-highest': '#334155',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fira Code"', 'sans-serif'],
+        'headline': ['"Fira Code"', 'sans-serif'],
+        'title': ['"Fira Sans"', 'sans-serif'],
+        'body': ['"Fira Sans"', 'sans-serif'],
+        'label': ['"Fira Code"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Top Navigation Shell -->
+    <header class="sticky top-0 z-30 h-14 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg">
+        <a href="../kanban-board/KanbanBoard.html" class="flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface rounded px-1">
+          <span class="w-8 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+            <i data-lucide="layers" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="font-headline text-headline-md tracking-tight">Task Factory</span>
+        </a>
+
+        <nav aria-label="主导航" class="hidden md:flex items-center gap-gutter-xs">
+          <a href="../kanban-board/KanbanBoard.html" class="min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-title text-label-lg">
+            <i data-lucide="kanban" class="w-4 h-4" aria-hidden="true"></i>
+            <span>看板</span>
+          </a>
+          <a href="../my-tasks/MyTasks.html" class="min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-title text-label-lg">
+            <i data-lucide="check-square" class="w-4 h-4" aria-hidden="true"></i>
+            <span>我的 Task</span>
+          </a>
+          <a href="../admin/Admin.html" class="min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-title text-label-lg">
+            <i data-lucide="shield" class="w-4 h-4" aria-hidden="true"></i>
+            <span>管理后台</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <div class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="relative flex h-2 w-2" aria-hidden="true">
+            <span class="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-secondary opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-secondary"></span>
+          </span>
+          <span>MCP 在线</span>
+        </div>
+        <button id="theme-toggle-btn" type="button" aria-label="切换明暗主题" class="w-[44px] h-[44px] inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container cursor-pointer">
+          <i data-lucide="moon" id="theme-icon-moon" class="w-4 h-4" aria-hidden="true"></i>
+          <i data-lucide="sun" id="theme-icon-sun" class="w-4 h-4 hidden" aria-hidden="true"></i>
+        </button>
+        <a href="Settings.html" class="min-h-[44px] inline-flex items-center gap-gutter-sm px-gutter-sm py-1 rounded border border-brand-teal bg-light-surface-container-lowest dark:bg-dark-surface-container">
+          <span class="w-7 h-7 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm flex items-center justify-center">张</span>
+          <span class="hidden sm:inline font-title text-label-lg">张伟</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <h1 class="font-headline text-headline-lg">个人设置与 CLI / MCP 接入</h1>
+
+      <!-- Profile & Password -->
+      <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+        <form class="flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md">基本资料</h2>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-label-lg">姓名</span>
+            <input type="text" value="张伟" class="min-h-[44px] px-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-label-lg">账号</span>
+            <input type="text" value="zhangwei" disabled class="min-h-[44px] px-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-md opacity-70">
+          </label>
+          <button type="button" class="self-start min-h-[44px] px-gutter-md rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-title text-label-lg cursor-pointer">保存资料</button>
+        </form>
+
+        <form class="flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md">修改密码</h2>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-label-lg">当前密码</span>
+            <input type="password" placeholder="输入当前密码" class="min-h-[44px] px-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-label-lg">新密码</span>
+            <input type="password" placeholder="至少 8 位字符" class="min-h-[44px] px-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-md">
+          </label>
+          <button type="button" class="self-start min-h-[44px] px-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant font-title text-label-lg cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">更新密码</button>
+        </form>
+      </section>
+
+      <!-- API Token Generator -->
+      <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-headline text-headline-md">个人 API Token</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">明文 Token 仅在生成时展示一次，请立即复制保存。</p>
+          </div>
+          <button id="create-token-btn" type="button" class="min-h-[44px] px-gutter-md rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-title text-label-lg cursor-pointer hover:opacity-90">+ 生成新 Token</button>
+        </div>
+
+        <div id="token-reveal" hidden class="rounded border border-brand-teal bg-light-primary-container dark:bg-dark-primary-container p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <code class="font-label text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container break-all">tf_live_9f2a81d4e70b4c18a6c2d31e</code>
+          <span class="text-label-sm font-title text-light-on-primary-container dark:text-dark-on-primary-container shrink-0">仅显示一次</span>
+        </div>
+
+        <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
+          <div class="py-gutter-sm flex items-center justify-between">
+            <div>
+              <div class="font-title">MacBook Pro 本地 CLI</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">tf_live_4b12... · 最近使用 2 小时前</div>
+            </div>
+            <button type="button" class="text-light-error dark:text-dark-error hover:underline cursor-pointer">吊销</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLI / MCP Snippets -->
+      <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md">CLI 与 MCP 接入指南</h2>
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="font-title text-label-lg">1. CLI 登录</div>
+          <pre class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-sm overflow-x-auto">tfactory login --server https://tf.internal.acme.dev --token tf_live_xxxx</pre>
+          <div class="font-title text-label-lg mt-gutter-xs">2. MCP Server 环境变量</div>
+          <pre class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-sm overflow-x-auto">export TASKFACTORY_API_URL=&#34;https://tf.internal.acme.dev&#34;
+export TASKFACTORY_TOKEN=&#34;tf_live_xxxx&#34;</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      const htmlEl = document.documentElement;
+      const moonIcon = document.getElementById('theme-icon-moon');
+      const sunIcon = document.getElementById('theme-icon-sun');
+      function applyTheme(isDark) {
+        htmlEl.classList.toggle('dark', isDark);
+        moonIcon.classList.toggle('hidden', isDark);
+        sunIcon.classList.toggle('hidden', !isDark);
+      }
+      try { if (localStorage.getItem('tf-theme') === 'dark') applyTheme(true); } catch (e) {}
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        const nextDark = !htmlEl.classList.contains('dark');
+        applyTheme(nextDark);
+        try { localStorage.setItem('tf-theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+      });
+
+      document.getElementById('create-token-btn').addEventListener('click', () => {
+        document.getElementById('token-reveal').removeAttribute('hidden');
+      });
+    });
+  </script>
+
+
+</body></html>
