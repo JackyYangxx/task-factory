@@ -1,13 +1,12 @@
-# API 检查（fresh DATA_DIR=/tmp/tf-v2-data，PUBLIC_URL=http://127.0.0.1:3001，默认管理员 admin / 1234）
-date: 2026-12-24T08:05:37Z
+# API 检查（fresh DATA_DIR=/tmp/tf-v3-data，PUBLIC_URL=http://127.0.0.1:3001，默认管理员 admin / 1234）
+date: 2026-12-24T14:02:51Z
 node: v24.14.0  pnpm: 10.12.1
-git: 74a5d74 (工作区含默认管理员 / 单一姓名 / 科技感视觉升级待提交)
+git: 1071d03 + 工作区（默认管理员/单姓名/科技感与3D视觉/字号审查）
 
-1) 未登录 GET /api/v1/openapi.json -> 401
-2) 未登录 GET /api/v1/docs -> 401
-3) 恶意 Origin POST /api/v1/auth/login -> 403 body={"error":{"code":"CSRF_FORBIDDEN","message":"请求来源不被允许。"}}
-4) 默认管理员 admin/1234 登录 -> 200 body={"user":{"id":"u-admin","username":"admin","name":"管理员","systemRole":"admin","isActive":true,"createdAt":"2026-11-24T07:55:12.472Z"}}
+1) GET /api/v1/auth/status -> 200
+2) 未登录 GET /api/v1/openapi.json -> 401；/api/v1/docs -> 401
+3) 恶意 Origin 写请求 -> 403 CSRF_FORBIDDEN
+4) 默认管理员 admin/1234 登录 -> 200
 5) 登录后 GET /api/v1/openapi.json -> status=200 paths=31
-6) 登录后 GET /api/v1/docs -> status=200 swaggerUI=6
-7) 登录后 GET /api/v1/tasks -> status=200 taskCount=10
-8) 附件上传/下载、CLI --file、MCP filePath、全流程 -> 见 logs/rep-e2e.log 与截图 05-task-detail-attachment.png
+6) 登录后 GET /api/v1/tasks -> status=200 taskCount=10
+7) 附件上传/下载、CLI --file、MCP filePath、全流程 -> 见 logs/rep-e2e.log 与截图 05-task-detail-attachment.png

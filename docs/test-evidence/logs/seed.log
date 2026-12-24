@@ -6,5 +6,6 @@
 > @task-factory/api@0.1.0 seed /Users/fxy/Documents/projects/task-factory/apps/api
 > tsx src/seed-cli.ts
 
-Seeded demo data into /tmp/tf-acceptance-data/task-factory.db
-Demo accounts (password: taskfactory): zhangwei (Admin), linxiao, chenmo, sushan, wanghao
+Seeded demo data into /tmp/tf-v3-data/task-factory.db
+默认管理员：admin / 1234（请登录后修改密码）
+成员账号（密码均为 taskfactory）：linxiao, chenmo, sushan, wanghao

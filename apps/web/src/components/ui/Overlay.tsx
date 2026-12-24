@@ -58,7 +58,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="关闭弹窗"
-            className="w-[44px] h-[44px] -mr-2 inline-flex items-center justify-center rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer text-light-on-surface-variant dark:text-dark-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-10 h-10 -mr-2 inline-flex items-center justify-center rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer text-light-on-surface-variant dark:text-dark-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -107,7 +107,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="关闭抽屉"
-            className="w-[44px] h-[44px] -mr-2 inline-flex items-center justify-center rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-10 h-10 -mr-2 inline-flex items-center justify-center rounded hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

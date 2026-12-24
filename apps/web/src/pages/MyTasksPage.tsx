@@ -35,9 +35,9 @@ export function MyTasksPage() {
   const tasks = groups[tab];
 
   return (
-    <div className="flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+    <div className="page-enter flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
       <header className="flex flex-col gap-gutter-xs">
-        <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
+        <h1 className="page-title font-headline text-[30px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
           我的 Task
         </h1>
         <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -59,7 +59,7 @@ export function MyTasksPage() {
               aria-selected={tab === key}
               onClick={() => setTab(key)}
               className={cn(
-                'relative min-h-[44px] px-1 pb-2 font-title text-label-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t',
+                'relative min-h-[40px] px-1 pb-2 font-title text-label-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t',
                 tab === key
                   ? 'text-light-primary dark:text-dark-primary'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface',

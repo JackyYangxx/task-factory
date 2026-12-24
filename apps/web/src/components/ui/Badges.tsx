@@ -38,7 +38,7 @@ export function Avatar({
   className?: string;
 }) {
   const sizes = {
-    xs: 'w-5 h-5 text-[11px]',
+    xs: 'w-5 h-5 text-[12px]',
     sm: 'w-7 h-7 text-label-sm',
     md: 'w-9 h-9 text-label-lg',
   };

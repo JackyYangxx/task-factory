@@ -81,16 +81,16 @@ import {
 } from '../components/ui/Badges';
 
 const secondaryBtn =
-  'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const accentBtn =
-  'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 const dangerBtn =
-  'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-light-error-container dark:hover:bg-dark-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-light-error-container dark:hover:bg-dark-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const inputClass =
-  'min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
+  'min-h-[40px] px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
 
 function plainPreview(text: string): string {
   return text
@@ -145,7 +145,7 @@ function EntryView({
         type="button"
         onClick={onToggle}
         aria-expanded={false}
-        className="timeline-collapsed-row entry-enter w-full text-left rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 flex items-center gap-2 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-all duration-200 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="timeline-collapsed-row entry-enter w-full text-left rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 flex items-center gap-2 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-all duration-200 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Avatar user={author} size="xs" />
         <span className="font-title text-body-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap shrink-0">
@@ -529,7 +529,7 @@ export function TaskDetailPage() {
   const canPost = canWriteEntry(user, task) && !task.archivedAt;
 
   return (
-    <div className="flex-1 px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md min-w-0">
+    <div className="page-enter flex-1 px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md min-w-0">
       {/* Breadcrumb */}
       <Link
         to={backTo}
@@ -558,7 +558,7 @@ export function TaskDetailPage() {
               </span>
             )}
           </div>
-          <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface break-words">
+          <h1 className="page-title font-headline text-[30px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface break-words">
             {task.title}
           </h1>
         </div>
@@ -642,7 +642,7 @@ export function TaskDetailPage() {
             <button
               type="button"
               onClick={handleUnblock}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md rounded bg-status-blocked text-white font-title text-label-lg whitespace-nowrap cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-gutter-md rounded bg-status-blocked text-white font-title text-label-lg whitespace-nowrap cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0"
             >
               解除阻塞
             </button>
@@ -1150,7 +1150,7 @@ export function TaskDetailPage() {
                 type="button"
                 onClick={() => handleSetOwner(u.id)}
                 className={cn(
-                  'flex items-center gap-gutter-sm w-full text-left min-h-[44px] px-gutter-sm rounded border cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container',
+                  'flex items-center gap-gutter-sm w-full text-left min-h-[40px] px-gutter-sm rounded border cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container',
                   task.ownerId === u.id
                     ? 'border-light-primary dark:border-dark-primary'
                     : 'border-light-outline-variant dark:border-dark-outline-variant',
@@ -1171,7 +1171,7 @@ export function TaskDetailPage() {
           <button
             type="button"
             onClick={() => handleSetOwner(null)}
-            className="min-h-[44px] px-gutter-sm rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer"
+            className="min-h-[40px] px-gutter-sm rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer"
           >
             重新设为待认领（清空 Owner）
           </button>
@@ -1191,7 +1191,7 @@ export function TaskDetailPage() {
             <button
               type="button"
               onClick={handleDeleteEntry}
-              className="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90"
+              className="inline-flex items-center justify-center min-h-[40px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90"
             >
               删除
             </button>
@@ -1216,7 +1216,7 @@ export function TaskDetailPage() {
             <button
               type="button"
               onClick={handleConfirmAction}
-              className="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90"
+              className="inline-flex items-center justify-center min-h-[40px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90"
             >
               {confirmAction === 'cancel' ? '确认取消' : '确认归档'}
             </button>
@@ -1244,7 +1244,7 @@ export function TaskDetailPage() {
               type="button"
               onClick={handleLeave}
               disabled={leaving}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {leaving ? '退出中…' : '确认退出'}
             </button>

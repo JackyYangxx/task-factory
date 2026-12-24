@@ -192,7 +192,7 @@ function CompletedTable({
 }
 
 const selectClass =
-  'appearance-none bg-none min-h-[44px] pl-gutter-md pr-9 py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface text-body-sm focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer';
+  'appearance-none bg-none min-h-[40px] pl-3.5 pr-9 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface text-body-sm focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer';
 
 type ViewMode = 'board' | 'list' | 'done';
 const VIEW_STORAGE_KEY = 'tf.board.view';
@@ -320,7 +320,26 @@ export function BoardPage() {
   const hasFilters = !!(q || ownerFilter || tagFilter || priorityFilter || showArchived);
 
   return (
-    <div className="flex-1 flex flex-col px-gutter-md lg:px-gutter-lg py-gutter-lg gap-gutter-md min-w-0">
+    <div className="page-enter flex-1 flex flex-col px-gutter-md lg:px-gutter-lg py-gutter-lg gap-gutter-md min-w-0">
+      <div className="flex flex-wrap items-center gap-2" aria-label="看板实时概览">
+        <span className="tech-chip tech-chip-live">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500" />
+          </span>
+          LIVE · 30s 自动同步
+        </span>
+        <span className="tech-chip">待认领 {boardTasks.filter((t) => t.status === 'open').length}</span>
+        <span className="tech-chip">组队中 {boardTasks.filter((t) => t.status === 'forming').length}</span>
+        <span className="tech-chip">进行中 {boardTasks.filter((t) => t.status === 'in_progress').length}</span>
+        <span className="tech-chip">待验收 {boardTasks.filter((t) => t.status === 'in_review').length}</span>
+        {boardTasks.some((t) => t.blocked) && (
+          <span className="tech-chip border-status-blocked/40 text-status-blocked dark:text-red-300">
+            阻塞 {boardTasks.filter((t) => t.blocked).length}
+          </span>
+        )}
+        <span className="tech-chip">完成 {completedTasks.length}</span>
+      </div>
       <section
         aria-label="看板筛选与操作"
         className="tech-toolbar flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md"
@@ -339,7 +358,7 @@ export function BoardPage() {
               value={q}
               onChange={(e) => setParam('q', e.target.value)}
               placeholder="搜索标题、TF-ID 或负责人..."
-              className="w-full min-h-[44px] pl-10 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface text-body-sm placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full min-h-[40px] pl-10 pr-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface text-body-sm placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -410,7 +429,7 @@ export function BoardPage() {
             />
           </div>
 
-          <label className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-sm text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer whitespace-nowrap">
+          <label className="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-sm text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer whitespace-nowrap">
             <input
               type="checkbox"
               checked={showArchived}
@@ -474,7 +493,7 @@ export function BoardPage() {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex items-center justify-center gap-gutter-sm min-h-[40px] px-3.5 py-2 rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>新建 Task</span>

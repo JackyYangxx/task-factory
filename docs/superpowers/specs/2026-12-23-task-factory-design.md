@@ -199,7 +199,9 @@ task-factory/
 最终视觉以 `docs/ux-design/stitch_ai/task_factory_design_system.md` 为准；`design-system/task-factory/MASTER.md` 仅为早期 ui-ux-pro-max 探索稿，已被 Stitch 设计系统取代（其中旧的青绿 `#0D9488` / 橙 `#EA580C` 配色已废弃，不得再使用）。
 
 - **配色**：主色 executive sapphire `#00288E`（暗色 `#B8C4FF` / `#93C5FD` 系列），主 CTA `#003D99`，辅助 steel-cyan `#006398`；中性面为铂金灰（亮色 `#F8FAFC` / `#F1F5F9` / `#FFFFFF`，边框 `#CBD5E1`，正文 `#0F172A`；暗色画布 `#0B0F19`）；状态色（待认领/组队中/进行中/待验收/已完成/阻塞 `#DC2626`）与优先级色语义化 token，组件内不写死 hex
-- **动态感 / 科技感增强**：全局固定渐变网格背景 + 三枚缓慢漂浮的蓝/青光晕（ambient orbs）；玻璃拟态顶栏（backdrop blur + 底部渐变光边）与品牌发光标识；主按钮统一蓝→青渐变与光晕；看板列顶部光带与状态点发光；任务卡片 hover 上浮 + 青蓝光晕（阻塞卡片红色脉冲边框）；详情页卡片顶部渐变细线与最新时间线条目发光；登录页动态光晕背景 + 玻璃卡片 + 脉冲徽标；模态框/Toast 入场动效与渐变描边。所有动画仅使用 transform/opacity/颜色，并严格遵守 `prefers-reduced-motion`。
+- **动态感 / 科技感增强**：全局固定渐变网格背景 + 4 枚缓慢漂浮的蓝/青光晕（ambient orbs）+ 漂移 aurora 光层；玻璃拟态顶栏（backdrop blur + 自动流动的渐变扫描光边）与品牌发光标识；主按钮统一蓝→青渐变 + hover 流光与光晕；看板列顶部流动光带与状态点发光、顶部实时遥测条（LIVE / 计数 chips）；任务卡片顶部渐变线 + hover 上浮/青蓝光晕（阻塞卡片红色脉冲边框）；详情页卡片 HUD 角标与顶部渐变细线、最新时间线条目发光、阻塞横幅渐变；登录页动态光晕/垂直扫描光束 + 玻璃卡片 + 脉冲徽标；页面 fade-up 入场、模态框/Toast 入场动效与渐变描边。
+- **Three.js 3D 视觉层**：使用 `three` + `@react-three/fiber` + `@react-three/drei`。登录页 `LoginScene3D` 为全屏透明 3D 场景（线框二十面体、环面结、十二面体、发光核心与旋转光环、Octahedron 节点、Sparkles 粒子、随鼠标视差缓慢旋转）；应用顶栏常驻 `TechOrb3D`（28px 旋转线框二十面体 + 发光内核）。3D 组件通过 `React.lazy` 独立分包懒加载；`prefers-reduced-motion`、无 WebGL 或测试环境下自动降级为 CSS 发光球/纯 CSS 背景，不阻塞交互。
+- **字号与控件比例**：正文字号 `body-sm` 15px/24px、`label-sm` 13px/18px、`label-lg` 15px/22px、`title-md` 17px/26px、`headline-md` 22px/30px、`headline-lg` 28px/36px，页面标题 30px；通用按钮/输入/下拉/工具栏控件桌面高度 40px（含边框约 42px），登录关键输入与按钮 44px，输入内边距 14×8px；避免小字配大框。所有动画仅使用 transform/opacity/颜色，并严格遵守 `prefers-reduced-motion`。
 - **字体**：Fira Code（标题、Task ID `TF-101`、仓库链接、等宽数字）+ Fira Sans（正文与标签），中文回退 `Noto Sans SC` / `PingFang SC`；正文 ≥16px，行高 1.5–1.75
 - **图标**：统一 Lucide SVG 图标，不用 emoji 当图标
 - **主题**：完整明暗双主题（语义 token，跟随 `prefers-color-scheme` / 手动切换）

@@ -17,10 +17,11 @@ import { ApiError, logout, refreshAll } from '../lib/api';
 import { Avatar } from './ui/Badges';
 import { useToast } from './ui/Toast';
 import { cn } from '../lib/format';
+import { TechOrb3D } from './three/TechOrb3D';
 
 function navClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md rounded font-title text-label-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'min-h-[40px] inline-flex items-center gap-gutter-xs px-gutter-md rounded font-title text-label-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
     isActive
       ? 'nav-pill-active text-light-on-primary-container dark:text-dark-on-primary-container'
       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low/80 dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface',
@@ -134,6 +135,7 @@ export function AppShell() {
         <span className="orb orb-a" />
         <span className="orb orb-b" />
         <span className="orb orb-c" />
+        <span className="orb orb-d" />
       </div>
       <header className="tech-header sticky top-0 z-30 h-14 border-b border-light-outline-variant/70 dark:border-dark-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-lg min-w-0">
@@ -166,6 +168,9 @@ export function AppShell() {
         </div>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
+          <span className="hidden sm:inline-flex" title="3D 实时状态核心">
+            <TechOrb3D size={28} />
+          </span>
           <div className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm font-label text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span className="relative flex h-2 w-2" aria-hidden="true">
               <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-secondary opacity-75" />
@@ -180,7 +185,7 @@ export function AppShell() {
             aria-label="刷新数据"
             title="刷新数据"
             disabled={refreshing}
-            className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait"
           >
             <RefreshCw
               className={cn('w-5 h-5', refreshing && 'motion-safe:animate-spin')}
@@ -193,7 +198,7 @@ export function AppShell() {
             onClick={toggleTheme}
             aria-label="切换明暗主题"
             title={dark ? '切换到浅色模式' : '切换到深色模式'}
-            className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {dark ? (
               <Sun className="w-5 h-5" aria-hidden="true" />
@@ -208,7 +213,7 @@ export function AppShell() {
               aria-expanded={menuOpen}
               aria-haspopup="menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className="min-h-[44px] inline-flex items-center gap-gutter-sm px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-[40px] inline-flex items-center gap-gutter-sm px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Avatar user={user} size="sm" />
               <span className="hidden sm:inline font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">

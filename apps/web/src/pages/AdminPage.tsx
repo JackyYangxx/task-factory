@@ -16,10 +16,10 @@ import { Modal } from '../components/ui/Overlay';
 import { useToast } from '../components/ui/Toast';
 
 const inputClass =
-  'tech-input-surface min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
+  'tech-input-surface min-h-[40px] px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
 
 const accentBtn =
-  'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 const secondaryBtn =
   'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-title text-label-lg whitespace-nowrap cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -132,10 +132,10 @@ export function AdminPage() {
   const activeTokens = db.apiTokens.filter((t) => !t.revokedAt);
 
   return (
-    <div className="flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+    <div className="page-enter flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
-          <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="page-title font-headline text-[30px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
             管理后台
           </h1>
           <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -152,7 +152,7 @@ export function AdminPage() {
               value={inviteDays}
               onChange={(e) => setInviteDays(e.target.value)}
               aria-label="邀请链接有效期（天）"
-              className="w-20 min-h-[44px] px-gutter-sm py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-20 min-h-[40px] px-gutter-sm py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring"
             />
             <span className="whitespace-nowrap">天</span>
           </label>
@@ -391,7 +391,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={handleRevoke}
-              className="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90"
+              className="inline-flex items-center justify-center min-h-[40px] px-gutter-md rounded bg-light-error dark:bg-dark-error text-white font-title text-label-lg cursor-pointer hover:opacity-90"
             >
               确认吊销
             </button>

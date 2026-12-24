@@ -18,7 +18,7 @@
 > @task-factory/mcp@0.1.0 build /Users/fxy/Documents/projects/task-factory/packages/mcp
 > tsc -p tsconfig.json
 
-[e2e] API 已启动：http://127.0.0.1:63789，临时 DATA_DIR=/var/folders/lp/t02wzk5s3wxfm31wqr8g5_m00000gn/T/tf-e2e-A781eO/data
+[e2e] API 已启动：http://127.0.0.1:49353，临时 DATA_DIR=/var/folders/lp/t02wzk5s3wxfm31wqr8g5_m00000gn/T/tf-e2e-brRb5e/data
 [e2e] API 建任务 / 认领 / 组队 / 进展 / 附件通过
 [e2e] CLI 登录 / 查询 / stdin 进展 / --file 附件 / 阻塞通过
 [e2e] MCP initialize / tools / list_tasks / add_progress --filePath / get_task / list_progress 通过

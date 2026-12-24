@@ -6,7 +6,7 @@ import { ApiError, attachmentUrl, createTask, updateTask, uploadAttachment } fro
 import type { Priority } from '../lib/types';
 
 const inputClass =
-  'min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
+  'min-h-[40px] px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
 
 const labelClass = 'font-title text-label-lg text-light-on-surface dark:text-dark-on-surface';
 
@@ -133,7 +133,7 @@ export function NewTaskDrawer({
           <button
             type="button"
             onClick={handleClose}
-            className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-title text-label-lg cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+            className="min-h-[40px] px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-title text-label-lg cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
           >
             取消
           </button>
@@ -141,7 +141,7 @@ export function NewTaskDrawer({
             type="submit"
             form="new-task-form"
             disabled={submitting}
-            className="min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="min-h-[40px] px-3.5 py-2 rounded bg-accent text-white font-title text-label-lg cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {submitting ? '创建中…' : '创建 Task'}
           </button>

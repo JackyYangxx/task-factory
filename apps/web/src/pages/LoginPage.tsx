@@ -1,14 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Layers } from 'lucide-react';
 import { ApiError, login, registerWithInvite } from '../lib/api';
 import { useCurrentUser } from '../lib/hooks';
 import { cn } from '../lib/format';
+import { canUse3D } from '../components/three/canUse3D';
+
+const LoginScene3D = lazy(() => import('../components/three/LoginScene3D'));
 
 type Tab = 'login' | 'invite';
 
 const inputClass =
-  'tech-input-surface w-full min-h-[48px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring transition-shadow';
+  'tech-input-surface w-full min-h-[40px] px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring transition-shadow';
 
 const labelClass = 'font-title text-label-lg text-light-on-surface dark:text-dark-on-surface';
 
@@ -24,6 +27,11 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const from = (location.state as { from?: string } | null)?.from;
+  const [enable3d, setEnable3d] = useState(false);
+
+  useEffect(() => {
+    setEnable3d(canUse3D());
+  }, []);
 
   useEffect(() => {
     if (isInvitePath || inviteCode) {
@@ -77,7 +85,14 @@ export function LoginPage() {
         <span className="orb orb-a" />
         <span className="orb orb-b" />
         <span className="orb orb-c" />
+        <span className="orb orb-d" />
       </div>
+      <span className="login-beam" aria-hidden="true" />
+      {enable3d && (
+        <Suspense fallback={null}>
+          <LoginScene3D />
+        </Suspense>
+      )}
       <div className="relative z-10 flex flex-col items-center w-full">
       <div className="flex flex-col items-center mb-gutter-lg">
         <span className="login-tech-pill inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -97,9 +112,16 @@ export function LoginPage() {
         <p className="mt-gutter-xs text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           小团队以 Task 为核心的交付协作看板 · 支持 CLI / MCP
         </p>
+        <div className="mt-gutter-md flex flex-wrap items-center justify-center gap-2">
+          <span className="tech-chip">Task 驱动</span>
+          <span className="tech-chip">自由组队</span>
+          <span className="tech-chip">CLI / MCP</span>
+          <span className="tech-chip tech-chip-live">实时同步</span>
+        </div>
       </div>
 
       <div className="login-glass-card w-full max-w-[448px] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+        <span className="scan-line" aria-hidden="true" />
         <div
           role="tablist"
           aria-label="登录或注册"
@@ -176,7 +198,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full min-h-[48px] rounded bg-accent text-white font-title text-title-md cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="w-full min-h-[44px] rounded bg-accent text-white font-title text-title-md cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {busy ? '登录中…' : '登录进入看板'}
             </button>
@@ -229,7 +251,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full min-h-[48px] rounded bg-accent text-white font-title text-title-md cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="w-full min-h-[44px] rounded bg-accent text-white font-title text-title-md cursor-pointer transition-colors duration-state-change hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {busy ? '注册中…' : '通过邀请注册并登录'}
             </button>
