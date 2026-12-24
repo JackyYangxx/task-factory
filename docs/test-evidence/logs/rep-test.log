@@ -1,0 +1,99 @@
+=== pnpm test ===
+
+> task-factory@ test /Users/fxy/Documents/projects/task-factory
+> pnpm --filter @task-factory/shared build && pnpm --filter @task-factory/shared test && pnpm --filter @task-factory/api test && pnpm --filter @task-factory/web test
+
+
+> @task-factory/shared@0.1.0 build /Users/fxy/Documents/projects/task-factory/packages/shared
+> tsc -p tsconfig.json
+
+
+> @task-factory/shared@0.1.0 test /Users/fxy/Documents/projects/task-factory/packages/shared
+> vitest run
+
+
+ RUN  v2.1.9 /Users/fxy/Documents/projects/task-factory/packages/shared
+
+ ✓ src/index.test.ts (32 tests) 7ms
+
+ Test Files  1 passed (1)
+      Tests  32 passed (32)
+   Start at  14:59:19
+   Duration  349ms (transform 80ms, setup 0ms, collect 87ms, tests 7ms, environment 0ms, prepare 46ms)
+
+
+> @task-factory/api@0.1.0 test /Users/fxy/Documents/projects/task-factory/apps/api
+> vitest run
+
+
+ RUN  v2.1.9 /Users/fxy/Documents/projects/task-factory/apps/api
+
+ ✓ src/app.test.ts (44 tests) 6616ms
+   ✓ task editing, listing and ownership > adds, edits and removes members with role checks and audit entries 317ms
+
+ Test Files  1 passed (1)
+      Tests  44 passed (44)
+   Start at  14:59:20
+   Duration  7.47s (transform 205ms, setup 0ms, collect 590ms, tests 6.62s, environment 0ms, prepare 52ms)
+
+
+> @task-factory/web@0.1.0 test /Users/fxy/Documents/projects/task-factory/apps/web
+> vitest run
+
+
+ RUN  v2.1.9 /Users/fxy/Documents/projects/task-factory/apps/web
+
+ ✓ src/lib/api.test.ts (10 tests) 7ms
+stderr | src/__tests__/LoginPageFlows.test.tsx > LoginPage login flow > submits credentials and navigates to the board on success
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stderr | src/__tests__/AdminPage.test.tsx > AdminPage access and invites > blocks non-admin users from the admin console
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/LoginPageFlows.test.tsx (6 tests) 472ms
+stderr | src/__tests__/TaskDetailPage.test.tsx > TaskDetailPage timeline > expands only the latest non-system entry by default and can expand older ones
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/AdminPage.test.tsx (6 tests) 530ms
+ ✓ src/__tests__/SettingsPage.test.tsx (6 tests) 543ms
+ ✓ src/__tests__/NewTaskDrawer.test.tsx (7 tests) 663ms
+stderr | src/__tests__/BoardPage.test.tsx > BoardPage layout and filtering > places active tasks into the four columns and completed tasks into a separate tab
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/BoardPage.test.tsx (6 tests) 924ms
+   ✓ BoardPage layout and filtering > places active tasks into the four columns and completed tasks into a separate tab 321ms
+stderr | src/__tests__/AppShell.test.tsx > AppShell navigation, menu and theme > renders navigation, admin-only entry, refresh button and toggles theme
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/AppShell.test.tsx (6 tests) 405ms
+stderr | src/__tests__/MyTasksPage.test.tsx > MyTasksPage > groups tasks into owned, joined and initiated tabs while hiding archived/cancelled
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/MyTasksPage.test.tsx (2 tests) 197ms
+stderr | src/__tests__/TaskCard.test.tsx > TaskCard menu moves (keyboard/click alternative to drag) > shows allowed transitions to the owner and invokes onMove when clicked
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/TaskCard.test.tsx (10 tests) 229ms
+ ✓ src/__tests__/TaskDetailPage.test.tsx (20 tests) 1868ms
+   ✓ TaskDetailPage timeline > expands only the latest non-system entry by default and can expand older ones 389ms
+stderr | src/__tests__/LoginPage.test.tsx > LoginPage first-run state > defaults to the create-admin tab when the system is not initialized
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/__tests__/EditTaskDrawer.test.tsx (3 tests) 326ms
+ ✓ src/__tests__/LoginPage.test.tsx (2 tests) 194ms
+ ✓ src/__tests__/Markdown.test.tsx (4 tests) 116ms
+
+ Test Files  13 passed (13)
+      Tests  88 passed (88)
+   Start at  14:59:28
+   Duration  3.85s (transform 1.18s, setup 0ms, collect 6.87s, tests 6.47s, environment 7.17s, prepare 928ms)
+
+TEST_EXIT=0

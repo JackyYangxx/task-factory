@@ -1,0 +1,40 @@
+=== pnpm build ===
+
+> task-factory@ build /Users/fxy/Documents/projects/task-factory
+> pnpm --filter @task-factory/shared build && pnpm --filter @task-factory/api build && pnpm --filter @task-factory/web build && pnpm --filter @task-factory/cli build && pnpm --filter @task-factory/mcp build
+
+
+> @task-factory/shared@0.1.0 build /Users/fxy/Documents/projects/task-factory/packages/shared
+> tsc -p tsconfig.json
+
+
+> @task-factory/api@0.1.0 build /Users/fxy/Documents/projects/task-factory/apps/api
+> tsc -p tsconfig.json
+
+
+> @task-factory/web@0.1.0 build /Users/fxy/Documents/projects/task-factory/apps/web
+> tsc -b && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1618 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.63 kB │ gzip:   0.84 kB
+dist/assets/index-D8RHGg9R.css   34.34 kB │ gzip:   6.67 kB
+dist/assets/index-CvQzR58w.js   508.78 kB │ gzip: 142.05 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.62s
+
+> @task-factory/cli@0.1.0 build /Users/fxy/Documents/projects/task-factory/packages/cli
+> tsc -p tsconfig.json
+
+
+> @task-factory/mcp@0.1.0 build /Users/fxy/Documents/projects/task-factory/packages/mcp
+> tsc -p tsconfig.json
+
+BUILD_EXIT=0

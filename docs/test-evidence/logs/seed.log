@@ -1,0 +1,10 @@
+
+> task-factory@ seed /Users/fxy/Documents/projects/task-factory
+> pnpm --filter @task-factory/api seed
+
+
+> @task-factory/api@0.1.0 seed /Users/fxy/Documents/projects/task-factory/apps/api
+> tsx src/seed-cli.ts
+
+Seeded demo data into /tmp/tf-acceptance-data/task-factory.db
+Demo accounts (password: taskfactory): zhangwei (Admin), linxiao, chenmo, sushan, wanghao

@@ -1,0 +1,13 @@
+# API 检查（fresh DATA_DIR=/tmp/tf-acceptance-data，PUBLIC_URL=http://127.0.0.1:3001）
+date: 2026-12-24T07:04:59Z
+node: v24.14.0  pnpm: 10.12.1
+git: a36775e (feat: complete backend hardening, attachments, docs and test coverage)
+
+1) 未登录 GET /api/v1/openapi.json -> 401
+2) 未登录 GET /api/v1/docs -> 401
+3) 恶意 Origin POST /api/v1/auth/login -> 403 body={"error":{"code":"CSRF_FORBIDDEN","message":"请求来源不被允许。"}}
+4) 登录后 Cookie 包含签名 tf_session -> 1
+5) 登录后 GET /api/v1/openapi.json -> status=200 paths=31
+6) 登录后 GET /api/v1/docs -> status=200 (contains Swagger UI)
+7) 登录后 GET /api/v1/tasks -> status=200 taskCount=10
+8) 附件上传/下载、CLI --file、MCP filePath、全流程 -> 见 logs/e2e.log 与截图 05-task-detail-attachment.png
