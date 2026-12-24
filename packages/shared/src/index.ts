@@ -147,15 +147,15 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const registerSchema = z.object({
   code: z.string().trim().min(1, '请输入邀请码'),
-  name: z.string().trim().min(1, '请输入姓名'),
-  username: z.string().trim().min(2, '账号至少 2 位').max(32),
+  name: z.string().trim().min(1, '请输入姓名').max(64),
+  username: z.string().trim().min(2, '账号至少 2 位').max(32).optional(),
   password: z.string().min(8, '密码至少 8 位字符'),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const createUserSchema = z.object({
-  name: z.string().trim().min(1, '请输入姓名'),
-  username: z.string().trim().min(2, '账号至少 2 位').max(32),
+  name: z.string().trim().min(1, '请输入姓名').max(64),
+  username: z.string().trim().min(2, '账号至少 2 位').max(32).optional(),
   password: z.string().min(8, '密码至少 8 位字符'),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;

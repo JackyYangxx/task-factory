@@ -1,4 +1,3 @@
-=== pnpm test:e2e ===
 
 > task-factory@ test:e2e /Users/fxy/Documents/projects/task-factory
 > pnpm --filter @task-factory/shared build && pnpm --filter @task-factory/api build && pnpm --filter @task-factory/cli build && pnpm --filter @task-factory/mcp build && node scripts/e2e.mjs
@@ -19,11 +18,10 @@
 > @task-factory/mcp@0.1.0 build /Users/fxy/Documents/projects/task-factory/packages/mcp
 > tsc -p tsconfig.json
 
-[e2e] API 已启动：http://127.0.0.1:60158，临时 DATA_DIR=/var/folders/lp/t02wzk5s3wxfm31wqr8g5_m00000gn/T/tf-e2e-uBrBlU/data
+[e2e] API 已启动：http://127.0.0.1:63789，临时 DATA_DIR=/var/folders/lp/t02wzk5s3wxfm31wqr8g5_m00000gn/T/tf-e2e-A781eO/data
 [e2e] API 建任务 / 认领 / 组队 / 进展 / 附件通过
 [e2e] CLI 登录 / 查询 / stdin 进展 / --file 附件 / 阻塞通过
 [e2e] MCP initialize / tools / list_tasks / add_progress --filePath / get_task / list_progress 通过
 [e2e] 成员退出 / 提交验收 / 验收通过 / 归档 / 列表可见性通过
 [e2e] Token 吊销后 CLI 鉴权失败符合预期
 [e2e] 全链路 E2E 通过
-E2E_EXIT=0

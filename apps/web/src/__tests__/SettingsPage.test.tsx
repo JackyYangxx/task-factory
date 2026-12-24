@@ -97,6 +97,11 @@ describe('SettingsPage profile and password', () => {
     loadState();
     renderSettings();
 
+    expect(screen.queryByDisplayValue('linxiao')).not.toBeInTheDocument();
+    expect(screen.getByText('可填写真实姓名或花名，同时作为登录名。')).toBeInTheDocument();
+    expect(
+      screen.getByText('首次部署默认管理员初始密码为 1234，请登录后及时修改。'),
+    ).toBeInTheDocument();
     const nameInput = screen.getByDisplayValue('林晓');
     fireEvent.change(nameInput, { target: { value: '林晓（新）' } });
     fireEvent.click(screen.getByRole('button', { name: '保存资料' }));

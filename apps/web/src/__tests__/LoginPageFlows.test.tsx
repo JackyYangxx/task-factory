@@ -9,10 +9,8 @@ import { ApiError } from '../lib/http';
 import type { User } from '../lib/types';
 
 const apiMocks = vi.hoisted(() => ({
-  fetchAuthStatus: vi.fn(),
   login: vi.fn(),
   registerWithInvite: vi.fn(),
-  createFirstAdmin: vi.fn(),
 }));
 
 vi.mock('../lib/api', async (importOriginal) => {
@@ -46,10 +44,8 @@ beforeEach(() => {
   for (const fn of Object.values(apiMocks)) {
     fn.mockReset();
   }
-  apiMocks.fetchAuthStatus.mockResolvedValue({ initialized: true });
   apiMocks.login.mockResolvedValue(user);
   apiMocks.registerWithInvite.mockResolvedValue({ ...user, systemRole: 'member' });
-  apiMocks.createFirstAdmin.mockResolvedValue(user);
 });
 
 afterEach(() => {
@@ -61,9 +57,8 @@ afterEach(() => {
 describe('LoginPage login flow', () => {
   it('submits credentials and navigates to the board on success', async () => {
     renderLogin();
-    await screen.findByRole('button', { name: '登录进入看板' });
 
-    fireEvent.change(screen.getByPlaceholderText('例如：zhangwei'), {
+    fireEvent.change(screen.getByPlaceholderText('例如：admin'), {
       target: { value: 'zhangwei' },
     });
     fireEvent.change(screen.getByPlaceholderText('请输入密码'), {
@@ -82,7 +77,6 @@ describe('LoginPage login flow', () => {
       new ApiError(401, 'INVALID_CREDENTIALS', '账号或密码不正确，请重试。'),
     );
     renderLogin();
-    await screen.findByRole('button', { name: '登录进入看板' });
 
     const password = screen.getByPlaceholderText('请输入密码');
     expect(password).toHaveAttribute('type', 'password');
@@ -91,7 +85,7 @@ describe('LoginPage login flow', () => {
     fireEvent.click(screen.getByRole('button', { name: '隐藏密码' }));
     expect(password).toHaveAttribute('type', 'password');
 
-    fireEvent.change(screen.getByPlaceholderText('例如：zhangwei'), {
+    fireEvent.change(screen.getByPlaceholderText('例如：admin'), {
       target: { value: 'zhangwei' },
     });
     fireEvent.change(password, { target: { value: 'wrong' } });
@@ -100,12 +94,26 @@ describe('LoginPage login flow', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('账号或密码不正确，请重试。');
     expect(screen.queryByText('看板占位')).not.toBeInTheDocument();
   });
+
+  it('shows a generic error when login fails for a non-API reason', async () => {
+    apiMocks.login.mockRejectedValue(new Error('network'));
+    renderLogin();
+
+    fireEvent.change(screen.getByPlaceholderText('例如：admin'), {
+      target: { value: 'admin' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('请输入密码'), {
+      target: { value: '1234' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '登录进入看板' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('操作失败，请稍后重试。');
+  });
 });
 
 describe('LoginPage invite registration flow', () => {
-  it('prefills the invite code from the URL and registers the member', async () => {
+  it('prefills the invite code from the URL and registers the member with name as username', async () => {
     renderLogin('/invite?code=INV-2026-TEST');
-    await screen.findByRole('button', { name: '通过邀请注册并登录' });
 
     expect(screen.getByRole('tab', { name: '邀请注册' })).toHaveAttribute(
       'aria-selected',
@@ -113,10 +121,7 @@ describe('LoginPage invite registration flow', () => {
     );
     expect(screen.getByDisplayValue('INV-2026-TEST')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('你的显示名'), { target: { value: '林晓' } });
-    fireEvent.change(screen.getByPlaceholderText('例如：lixia'), {
-      target: { value: 'linxiao' },
-    });
+    fireEvent.change(screen.getByPlaceholderText('例如：李夏'), { target: { value: '林晓' } });
     fireEvent.change(screen.getByPlaceholderText('至少 8 位字符'), {
       target: { value: 'password123' },
     });
@@ -126,7 +131,7 @@ describe('LoginPage invite registration flow', () => {
       expect(apiMocks.registerWithInvite).toHaveBeenCalledWith({
         code: 'INV-2026-TEST',
         name: '林晓',
-        username: 'linxiao',
+        username: '林晓',
         password: 'password123',
       });
     });
@@ -138,12 +143,8 @@ describe('LoginPage invite registration flow', () => {
       new ApiError(400, 'INVITE_EXPIRED', '该邀请链接已过期，请联系 Admin 重新生成。'),
     );
     renderLogin('/invite?code=INV-OLD');
-    await screen.findByRole('button', { name: '通过邀请注册并登录' });
 
-    fireEvent.change(screen.getByPlaceholderText('你的显示名'), { target: { value: '林晓' } });
-    fireEvent.change(screen.getByPlaceholderText('例如：lixia'), {
-      target: { value: 'linxiao' },
-    });
+    fireEvent.change(screen.getByPlaceholderText('例如：李夏'), { target: { value: '林晓' } });
     fireEvent.change(screen.getByPlaceholderText('至少 8 位字符'), {
       target: { value: 'password123' },
     });
@@ -152,61 +153,5 @@ describe('LoginPage invite registration flow', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: '登录' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-});
-
-describe('LoginPage first admin setup flow', () => {
-  it('validates fields locally before calling the setup API', async () => {
-    apiMocks.fetchAuthStatus.mockResolvedValue({ initialized: false });
-    renderLogin();
-    await screen.findByRole('button', { name: '创建管理员账号' });
-
-    fireEvent.click(screen.getByRole('button', { name: '创建管理员账号' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      '请填写完整的姓名、账号，并设置至少 8 位密码。',
-    );
-    expect(apiMocks.createFirstAdmin).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByPlaceholderText('管理员姓名'), { target: { value: '张伟' } });
-    fireEvent.change(screen.getByPlaceholderText('例如：admin'), {
-      target: { value: 'zhangwei' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('至少 8 位字符'), {
-      target: { value: 'short' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '创建管理员账号' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('至少 8 位密码');
-    expect(apiMocks.createFirstAdmin).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByPlaceholderText('至少 8 位字符'), {
-      target: { value: 'taskfactory' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '创建管理员账号' }));
-
-    await waitFor(() => {
-      expect(apiMocks.createFirstAdmin).toHaveBeenCalledWith({
-        name: '张伟',
-        username: 'zhangwei',
-        password: 'taskfactory',
-      });
-    });
-    expect(await screen.findByText('看板占位')).toBeInTheDocument();
-  });
-
-  it('shows a generic error when setup fails for a non-API reason', async () => {
-    apiMocks.fetchAuthStatus.mockResolvedValue({ initialized: false });
-    apiMocks.createFirstAdmin.mockRejectedValue(new Error('network'));
-    renderLogin();
-    await screen.findByRole('button', { name: '创建管理员账号' });
-
-    fireEvent.change(screen.getByPlaceholderText('管理员姓名'), { target: { value: '张伟' } });
-    fireEvent.change(screen.getByPlaceholderText('例如：admin'), {
-      target: { value: 'zhangwei' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('至少 8 位字符'), {
-      target: { value: 'taskfactory' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '创建管理员账号' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('操作失败，请稍后重试。');
   });
 });

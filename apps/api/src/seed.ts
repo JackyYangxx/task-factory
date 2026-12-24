@@ -19,13 +19,12 @@ export function seedDemo(ctx: Ctx): boolean {
     return d.toISOString();
   };
 
-  const pw = hashPassword('taskfactory');
   const users = [
-    ['u-zhangwei', 'zhangwei', '张伟', 'admin'],
-    ['u-linxiao', 'linxiao', '林晓', 'member'],
-    ['u-chenmo', 'chenmo', '陈默', 'member'],
-    ['u-sushan', 'sushan', '苏珊', 'member'],
-    ['u-wanghao', 'wanghao', '王浩', 'member'],
+    ['u-admin', 'admin', '管理员', 'admin', '1234'],
+    ['u-linxiao', 'linxiao', '林晓', 'member', 'taskfactory'],
+    ['u-chenmo', 'chenmo', '陈默', 'member', 'taskfactory'],
+    ['u-sushan', 'sushan', '苏珊', 'member', 'taskfactory'],
+    ['u-wanghao', 'wanghao', '王浩', 'member', 'taskfactory'],
   ] as const;
 
   const run = sqlite.transaction(() => {
@@ -33,8 +32,8 @@ export function seedDemo(ctx: Ctx): boolean {
       `INSERT INTO users (id, username, name, email, password_hash, system_role, is_active, created_at)
        VALUES (?, ?, ?, NULL, ?, ?, 1, ?)`,
     );
-    for (const [id, username, name, role] of users) {
-      insUser.run(id, username, name, pw, role, iso(now - day(30)));
+    for (const [id, username, name, role, password] of users) {
+      insUser.run(id, username, name, hashPassword(password), role, iso(now - day(30)));
     }
 
     const insTask = sqlite.prepare(
@@ -73,7 +72,7 @@ export function seedDemo(ctx: Ctx): boolean {
         status: 'open',
         priority: 'high',
         dueDate: '2026-12-20',
-        initiatorId: 'u-zhangwei',
+        initiatorId: 'u-admin',
         createdAt: iso(now - hour(4)),
         updatedAt: iso(now - hour(4)),
         tags: ['后端', '文档'],
@@ -96,7 +95,7 @@ export function seedDemo(ctx: Ctx): boolean {
         description: '招募熟悉无障碍键盘焦点与 dnd-kit 的前端伙伴。',
         status: 'forming',
         priority: 'high',
-        initiatorId: 'u-zhangwei',
+        initiatorId: 'u-admin',
         ownerId: 'u-chenmo',
         teamSizeTarget: 3,
         teamNeeds: '熟悉无障碍键盘焦点与 dnd-kit 的前端伙伴',
@@ -111,7 +110,7 @@ export function seedDemo(ctx: Ctx): boolean {
         description: '补充 Claude Code / Cursor MCP 配置示例。',
         status: 'forming',
         priority: 'low',
-        initiatorId: 'u-zhangwei',
+        initiatorId: 'u-admin',
         ownerId: 'u-chenmo',
         teamSizeTarget: 2,
         teamNeeds: '文档编写与校对',
@@ -133,7 +132,7 @@ export function seedDemo(ctx: Ctx): boolean {
         status: 'in_progress',
         priority: 'high',
         dueDate: '2026-12-26',
-        initiatorId: 'u-zhangwei',
+        initiatorId: 'u-admin',
         ownerId: 'u-linxiao',
         teamSizeTarget: 3,
         teamNeeds: '需 Node.js / MCP SDK 经验',
@@ -168,7 +167,7 @@ export function seedDemo(ctx: Ctx): boolean {
         updatedAt: iso(now - hour(1)),
         tags: ['后端'],
         repos: [{ name: 'task-factory-api', url: 'https://github.com/acme/task-factory-api' }],
-        members: [{ userId: 'u-zhangwei', responsibility: '接口评审' }],
+        members: [{ userId: 'u-admin', responsibility: '接口评审' }],
       },
       {
         id: 'TF-103',
@@ -179,7 +178,7 @@ export function seedDemo(ctx: Ctx): boolean {
         priority: 'medium',
         dueDate: '2026-12-25',
         initiatorId: 'u-linxiao',
-        ownerId: 'u-zhangwei',
+        ownerId: 'u-admin',
         teamSizeTarget: 2,
         teamNeeds: '前端联调',
         createdAt: iso(now - day(4)),
@@ -196,7 +195,7 @@ export function seedDemo(ctx: Ctx): boolean {
         priority: 'medium',
         dueDate: '2026-12-28',
         initiatorId: 'u-wanghao',
-        ownerId: 'u-zhangwei',
+        ownerId: 'u-admin',
         createdAt: iso(now - day(3)),
         updatedAt: iso(now - day(1)),
         tags: ['前端'],
@@ -210,7 +209,7 @@ export function seedDemo(ctx: Ctx): boolean {
         status: 'done',
         priority: 'medium',
         dueDate: '2026-12-21',
-        initiatorId: 'u-zhangwei',
+        initiatorId: 'u-admin',
         ownerId: 'u-linxiao',
         teamSizeTarget: 1,
         createdAt: iso(now - day(6)),
@@ -225,7 +224,7 @@ export function seedDemo(ctx: Ctx): boolean {
         status: 'done',
         priority: 'low',
         dueDate: '2026-12-19',
-        initiatorId: 'u-zhangwei',
+        initiatorId: 'u-admin',
         ownerId: 'u-wanghao',
         teamSizeTarget: 1,
         createdAt: iso(now - day(8)),
@@ -285,16 +284,16 @@ export function seedDemo(ctx: Ctx): boolean {
       ['e-101-3', 'TF-101', 'u-sushan', 'progress', 'cli', '补充 Bearer Token 失效时的 401 错误码测试', yesterdayAt(18, 40)],
       ['e-101-2', 'TF-101', null, 'system', 'system', '林晓 将 陈默、苏珊 添加为协作 Member', localIso(2026, 12, 21, 15, 10)],
       ['e-101-1', 'TF-101', null, 'system', 'system', '林晓 认领了 Task 并切换状态为「进行中」', localIso(2026, 12, 21, 10, 5)],
-      ['e-109-1', 'TF-109', null, 'system', 'system', '张伟 创建了 Task', iso(now - hour(4))],
+      ['e-109-1', 'TF-109', null, 'system', 'system', '管理员 创建了 Task', iso(now - hour(4))],
       ['e-108-1', 'TF-108', null, 'system', 'system', '王浩 创建了 Task', iso(now - day(1))],
       ['e-105-2', 'TF-105', null, 'system', 'system', '陈默 将 王浩 添加为协作 Member', iso(now - hour(2))],
       ['e-105-1', 'TF-105', null, 'system', 'system', '陈默 认领了 Task 并切换状态为「组队中」', iso(now - hour(3))],
       ['e-106-1', 'TF-106', 'u-chenmo', 'progress', 'web', '已整理 Claude Code 与 Cursor 的 MCP 配置示例，待补充 Token 权限说明。', iso(now - day(1))],
       ['e-104-2', 'TF-104', 'u-sushan', 'progress', 'web', '已完成 version 字段校验，正在补充单元测试。', iso(now - hour(1))],
       ['e-104-1', 'TF-104', null, 'system', 'system', '苏珊 认领了 Task 并切换状态为「进行中」', iso(now - day(2))],
-      ['e-103-2', 'TF-103', 'u-zhangwei', 'progress', 'web', '已部署至测试环境，等待发起人验收链接有效期逻辑。', iso(now - hour(3))],
-      ['e-103-1', 'TF-103', null, 'system', 'system', '张伟 提交验收，状态切换为「待验收」', iso(now - hour(4))],
-      ['e-102-1', 'TF-102', 'u-zhangwei', 'progress', 'web', '已完成搜索与筛选条件写入 URL Query，正在补充刷新恢复测试。', iso(now - day(1))],
+      ['e-103-2', 'TF-103', 'u-admin', 'progress', 'web', '已部署至测试环境，等待发起人验收链接有效期逻辑。', iso(now - hour(3))],
+      ['e-103-1', 'TF-103', null, 'system', 'system', '管理员 提交验收，状态切换为「待验收」', iso(now - hour(4))],
+      ['e-102-1', 'TF-102', 'u-admin', 'progress', 'web', '已完成搜索与筛选条件写入 URL Query，正在补充刷新恢复测试。', iso(now - day(1))],
       ['e-100-2', 'TF-100', null, 'system', 'system', '林晓 验收通过，Task 已完成', localIso(2026, 12, 21, 16, 0)],
       ['e-100-1', 'TF-100', 'u-linxiao', 'milestone', 'web', '时间线折叠交互上线，默认仅展开最新一条进展。', localIso(2026, 12, 21, 11, 30)],
       ['e-099-1', 'TF-099', 'u-wanghao', 'progress', 'web', 'PM2 进程守护与开机自启脚本已在台式机验证通过。', localIso(2026, 12, 19, 15, 0)],
@@ -308,7 +307,7 @@ export function seedDemo(ctx: Ctx): boolean {
         `INSERT INTO invites (id, code, created_by, expires_at, used_at, used_by, created_at)
          VALUES (?, ?, ?, ?, NULL, NULL, ?)`,
       )
-      .run('inv-1', 'INV-2026-TF88', 'u-zhangwei', iso(now + day(7)), iso(now - hour(2)));
+      .run('inv-1', 'INV-2026-TF88', 'u-admin', iso(now + day(7)), iso(now - hour(2)));
 
     sqlite
       .prepare(

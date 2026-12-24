@@ -29,6 +29,7 @@ const app = await buildApp({
   publicUrl: process.env.PUBLIC_URL || undefined,
   sessionSecret: process.env.SESSION_SECRET || undefined,
   logger: true,
+  autoInitAdmin: true,
 });
 
 if (!process.env.SESSION_SECRET) {

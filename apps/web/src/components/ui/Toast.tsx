@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high shadow-lg text-body-sm text-light-on-surface dark:text-dark-on-surface max-w-sm animate-[toast-in_200ms_ease-out]"
+            className="tech-toast pointer-events-auto flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 shadow-lg text-body-sm text-light-on-surface dark:text-dark-on-surface max-w-sm animate-[toast-in_200ms_ease-out]"
           >
             {t.variant === 'success' && (
               <CheckCircle2 className="w-4 h-4 shrink-0 text-status-done" aria-hidden="true" />

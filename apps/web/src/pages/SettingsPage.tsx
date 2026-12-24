@@ -13,7 +13,7 @@ import { Modal } from '../components/ui/Overlay';
 import { useToast } from '../components/ui/Toast';
 
 const inputClass =
-  'w-full min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-high disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
+  'tech-input-surface w-full min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-high disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
 
 const labelClass = 'font-title text-label-lg text-light-on-surface dark:text-dark-on-surface';
 
@@ -128,13 +128,13 @@ export function SettingsPage() {
   return (
     <div className="flex-1 w-full max-w-4xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
       <header>
-        <h1 className="font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
+        <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
           个人设置与 CLI / MCP 接入
         </h1>
       </header>
 
       {/* Profile & password */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
+      <section className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
         <form onSubmit={handleSaveProfile} className="flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             基本资料
@@ -147,10 +147,9 @@ export function SettingsPage() {
               onChange={(e) => setName(e.target.value)}
               className={inputClass}
             />
-          </label>
-          <label className="flex flex-col gap-gutter-xs">
-            <span className={labelClass}>账号</span>
-            <input type="text" value={user.username} disabled className={inputClass} />
+            <span className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              可填写真实姓名或花名，同时作为登录名。
+            </span>
           </label>
           <div>
             <button type="submit" className={accentBtn}>
@@ -185,6 +184,9 @@ export function SettingsPage() {
               className={inputClass}
             />
           </label>
+          <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            首次部署默认管理员初始密码为 1234，请登录后及时修改。
+          </p>
           <div>
             <button type="submit" className={secondaryBtn}>
               更新密码
@@ -194,7 +196,7 @@ export function SettingsPage() {
       </section>
 
       {/* API tokens */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+      <section className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
@@ -286,7 +288,7 @@ export function SettingsPage() {
       </section>
 
       {/* CLI & MCP guide */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+      <section className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
         <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
           CLI 与 MCP 接入指南
         </h2>

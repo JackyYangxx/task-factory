@@ -196,11 +196,8 @@ describe('AdminPage member and token management', () => {
     fireEvent.click(screen.getByRole('button', { name: '新建成员' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: '新建成员' })).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByPlaceholderText('显示名'), {
+    fireEvent.change(within(dialog).getByPlaceholderText('例如：李夏'), {
       target: { value: '李夏' },
-    });
-    fireEvent.change(within(dialog).getByPlaceholderText('例如：lixia'), {
-      target: { value: 'lixia' },
     });
     fireEvent.change(within(dialog).getByPlaceholderText('至少 8 位字符'), {
       target: { value: 'password123' },
@@ -210,15 +207,28 @@ describe('AdminPage member and token management', () => {
     await waitFor(() => {
       expect(apiMocks.createUser).toHaveBeenCalledWith({
         name: '李夏',
-        username: 'lixia',
+        username: '李夏',
         password: 'password123',
       });
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByText('已创建成员账号 lixia')).toBeInTheDocument();
+    expect(await screen.findByText('已创建成员账号 李夏')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '新建成员' }));
-    expect(screen.getByPlaceholderText('显示名')).toHaveValue('');
+    expect(screen.getByPlaceholderText('例如：李夏')).toHaveValue('');
+  });
+
+  it('renders member columns without exposing a separate account column', () => {
+    loadState({ currentUser: admin });
+    renderAdmin();
+
+    const memberSection = screen.getByText('团队成员（2）').closest('section') as HTMLElement;
+    const headers = within(memberSection)
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent);
+    expect(headers).toEqual(['姓名', '角色', '状态', '操作']);
+    expect(within(memberSection).queryByText('linxiao')).not.toBeInTheDocument();
+    expect(within(memberSection).queryByText('zhangwei')).not.toBeInTheDocument();
   });
 
   it('resets passwords, toggles active state and protects the current account row', async () => {

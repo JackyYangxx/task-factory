@@ -23,7 +23,7 @@ Task Factory 是支撑这一协作模式转换的轻量内部 Web 工具。
 ### MVP 包含
 
 - 单工作空间、轻量 Web 应用（桌面优先，窄屏可用），SQLite 存储
-- 账号体系：自定义账号 + 密码登录；邀请链接注册（可设有效期）；Admin 建号兜底；首次启动初始化管理员
+- 账号体系：单一姓名/昵称（可填真实姓名或花名，同时作为登录名）+ 密码登录；邀请链接注册（可设有效期）；Admin 建号兜底；空库首次启动自动初始化默认管理员 `admin / 1234`
 - Task 看板（看板 / 列表 / 已完成 三个视图页签；看板为 4 列拖拽，已完成独立表格页签）、Task 详情（字段 + 组队 + 进展时间线 + 附件 + 代码仓）
 - 我的 Task、管理后台、个人设置（含 API Token）
 - 用户角色分层：Admin（系统级）、Task 发起人、Task Owner、Task Members
@@ -124,11 +124,12 @@ task-factory/
 - **数据与备份**：`data/task-factory.db` + `data/uploads/`；备份 = 拷贝整个 `data/` 目录（数据库与上传文件一并拷贝）
 - **环境变量**：`PORT`、`HOST`、`DATA_DIR`、`SESSION_SECRET`、`PUBLIC_URL`（见根目录 `.env.example`）
 
-### 首次启动
+### 首次启动与账号命名
 
-- 登录页调用公开接口 `GET /api/v1/auth/status`，返回 `{ initialized }`
-- 未初始化时默认展示「创建管理员」页签；提交后创建第一个 Admin 账号（不设默认密码），走 `POST /api/v1/auth/setup`（仅系统无用户时可用）
-- 已初始化时「创建管理员」页签只显示提示（请直接登录），不再接受创建
+- 空数据库首次启动时（`buildApp({ autoInitAdmin: true })`，生产入口 `index.ts` 默认开启）自动创建默认管理员：username `admin`、name `管理员`、password `1234`、systemRole `admin`；日志提示登录后修改密码。数据库已有用户时不做任何事。
+- 登录页**不再提供「创建管理员」页签/流程**：只保留「登录」「邀请注册」两个页签；登录表单标签为「姓名 / 账号」，并提示首次部署默认管理员 `admin / 1234`，登录后到个人设置修改密码。
+- `GET /api/v1/auth/status` 与 `POST /api/v1/auth/setup` 仍保留供系统集成/测试使用，但前端登录页不再调用或展示创建管理员入口。
+- **单一姓名模型**：系统显示与登录只使用一个名称字段（可填真实姓名或花名）。注册/Admin 建号时只填写「姓名」+ 密码，后端内部 `username` 默认取 `name.trim().toLowerCase()`（可选传 `username` 以兼容旧接口/历史数据）；登录时先按 username 查找，未命中再按显示名 `name` 查找。
 
 ## 5. 数据模型（SQLite）
 
@@ -173,11 +174,11 @@ task-factory/
 
 ### 认证
 
-- **Web**：`POST /api/v1/auth/login`（`username` + 密码）→ 下发 HttpOnly Cookie 会话。Cookie 使用 `@fastify/cookie` 签名，`SESSION_SECRET` 生效；`SameSite=Lax`；当 `PUBLIC_URL` 为 HTTPS 时启用 `Secure`。会话存 `sessions` 表，可过期/登出失效。
+- **Web**：`POST /api/v1/auth/login`（`username` 或显示姓名 + 密码）→ 下发 HttpOnly Cookie 会话。Cookie 使用 `@fastify/cookie` 签名，`SESSION_SECRET` 生效；`SameSite=Lax`；当 `PUBLIC_URL` 为 HTTPS 时启用 `Secure`。会话存 `sessions` 表，可过期/登出失效。
 - **CSRF 防护**：对 `POST/PATCH/DELETE` 且带 `Origin`/`Referer` 的请求校验同源（基于 `PUBLIC_URL`/Host）；不匹配返回 403 `CSRF_FORBIDDEN`；无 `Origin` 的 CLI/curl 请求放行。
 - **公开接口**：`GET /api/v1/auth/status`（返回 `{initialized}`）、`POST /api/v1/auth/setup`（仅未初始化时可用）、`POST /api/v1/auth/login`、`POST /api/v1/auth/register`（凭邀请 token）。
 - **API Token**：`Authorization: Bearer tf_xxx`。存哈希（如 SHA-256）+ 前缀；创建时明文只显示一次；个人设置生成/命名/吊销；Admin 后台可吊销任意 Token 并查看最近使用时间。Token 权限等同所属用户。
-- **邀请注册**：Admin 生成邀请链接（支持可选 `expiresInDays`，1–90，默认 7），返回 `{ invite, url }`，其中 `url` 基于 `PUBLIC_URL` 生成 → 成员打开链接填写姓名/账号/密码注册为 member；Admin 也可直接建号（姓名/账号/初始密码）。
+- **邀请注册**：Admin 生成邀请链接（支持可选 `expiresInDays`，1–90，默认 7），返回 `{ invite, url }`，其中 `url` 基于 `PUBLIC_URL` 生成 → 成员打开链接填写**姓名**（真实姓名或花名，同时作为登录名）与密码注册为 member；Admin 也可直接建号（姓名 + 初始密码，不再单独填写账号）。
 - 除上述公开接口外，所有 `/api/v1/*` 要求认证；`GET /api/v1/openapi.json` 与 `GET /api/v1/docs` 也要求登录（未登录 401）。
 
 ### REST API 概览（`/api/v1`，JSON，Zod 校验）
@@ -198,6 +199,7 @@ task-factory/
 最终视觉以 `docs/ux-design/stitch_ai/task_factory_design_system.md` 为准；`design-system/task-factory/MASTER.md` 仅为早期 ui-ux-pro-max 探索稿，已被 Stitch 设计系统取代（其中旧的青绿 `#0D9488` / 橙 `#EA580C` 配色已废弃，不得再使用）。
 
 - **配色**：主色 executive sapphire `#00288E`（暗色 `#B8C4FF` / `#93C5FD` 系列），主 CTA `#003D99`，辅助 steel-cyan `#006398`；中性面为铂金灰（亮色 `#F8FAFC` / `#F1F5F9` / `#FFFFFF`，边框 `#CBD5E1`，正文 `#0F172A`；暗色画布 `#0B0F19`）；状态色（待认领/组队中/进行中/待验收/已完成/阻塞 `#DC2626`）与优先级色语义化 token，组件内不写死 hex
+- **动态感 / 科技感增强**：全局固定渐变网格背景 + 三枚缓慢漂浮的蓝/青光晕（ambient orbs）；玻璃拟态顶栏（backdrop blur + 底部渐变光边）与品牌发光标识；主按钮统一蓝→青渐变与光晕；看板列顶部光带与状态点发光；任务卡片 hover 上浮 + 青蓝光晕（阻塞卡片红色脉冲边框）；详情页卡片顶部渐变细线与最新时间线条目发光；登录页动态光晕背景 + 玻璃卡片 + 脉冲徽标；模态框/Toast 入场动效与渐变描边。所有动画仅使用 transform/opacity/颜色，并严格遵守 `prefers-reduced-motion`。
 - **字体**：Fira Code（标题、Task ID `TF-101`、仓库链接、等宽数字）+ Fira Sans（正文与标签），中文回退 `Noto Sans SC` / `PingFang SC`；正文 ≥16px，行高 1.5–1.75
 - **图标**：统一 Lucide SVG 图标，不用 emoji 当图标
 - **主题**：完整明暗双主题（语义 token，跟随 `prefers-color-scheme` / 手动切换）
@@ -213,7 +215,7 @@ task-factory/
 
 ### 页面结构
 
-1. **登录 / 邀请注册页**：账号 + 密码登录；邀请链接进入注册页（姓名、账号、密码）。页面调用公开接口 `GET /api/v1/auth/status`：未初始化时默认展示「创建管理员」页签；已初始化时「创建管理员」页签只显示提示（请直接登录）
+1. **登录 / 邀请注册页**：仅「登录」「邀请注册」两个页签；登录表单为「姓名 / 账号」+ 密码（提示默认管理员 `admin / 1234`，登录后修改）；邀请链接进入注册页只需填写 邀请码、姓名（真实姓名或花名，同时作为登录名）、密码
 2. **看板（首页）**
    - 顶部：搜索框、筛选（Owner / 标签 / 优先级 / 显示已归档和已取消）、顶栏手动刷新按钮、新建 Task 按钮、用户菜单
    - **4 列**：待认领 → 组队中 → 进行中 → 待验收；卡片可拖拽（dnd-kit），按权限可拖，非法流转由后端拒绝并回滚
@@ -289,7 +291,7 @@ task-factory/
   - 附件：上传（白名单/20MB/413）、认证下载、绑定条目（`attachmentIds` ≤10）、删除条目软删关联附件
   - 时间线系统事件、时间线 `source` 服务端推导（Cookie→web、Bearer→api/cli/mcp、不可伪造 system）
   - CSRF 同源校验（Origin/Referer 不匹配 403 `CSRF_FORBIDDEN`；无 Origin 放行）
-  - Token 认证、邀请注册与有效期、`auth/status`、首次初始化
+  - Token 认证、邀请注册与有效期、`auth/status`、默认管理员自动初始化（autoInitAdmin）与单一姓名登录/建号
   - OpenAPI 端点鉴权（未登录 401）、管理员指派已有 Member 为 Owner 时清理 `task_members`
 - **前端（Web 单元/组件测试）**：Vitest + Testing Library 覆盖权限/时间线排序等辅助逻辑、看板拖拽回滚、键盘/菜单移动替代、时间线折叠展开、表单校验
 - **共享层**：Zod schema 单测（含 `addEntrySchema` source 限制、`Attachment` 类型）；TypeScript strict
@@ -301,6 +303,6 @@ task-factory/
 - 台式机上用 PM2 守护（`ecosystem.config.cjs`，自动重启、日志、开机自启），数据目录 `data/`
 - 环境变量：`PORT`、`HOST`、`DATA_DIR`、`SESSION_SECRET`、`PUBLIC_URL`；可复制 `.env.example` 到 `.env` 或通过 PM2/系统环境注入
 - **`PUBLIC_URL`** 用于：HTTPS 下为 Cookie 加 `Secure`、CSRF 同源校验的允许来源、邀请链接 URL 生成；生产环境应设为实际访问地址（如 `https://task.example.com`）
-- 首次启动访问登录页，未初始化时默认进入「创建管理员」；初始化后该页签只显示提示
+- 首次启动访问登录页：空库自动初始化默认管理员 `admin / 1234`（登录后请在个人设置修改密码）；登录页不再有「创建管理员」入口
 - 备份：拷贝 `data/` 目录，包含 SQLite 数据库文件（`task-factory.db`、`-wal`、`-shm`）与 `data/uploads/` 上传文件
 - 需要时可后续切换 Nginx 或 Docker，不影响前后端分离结构

@@ -3530,3 +3530,198 @@ describe('status transition edge rules', () => {
     expect(typeof chen.id).toBe('string');
   });
 });
+
+describe('auto-init admin and single-name accounts', () => {
+  async function useAutoInitAdminApp() {
+    await app.close();
+    app = await buildApp({
+      dbPath: ':memory:',
+      dataDir,
+      sessionSecret: 'test-secret',
+      autoInitAdmin: true,
+    });
+  }
+
+  it('creates the default admin on an empty database and blocks /auth/setup', async () => {
+    await useAutoInitAdminApp();
+
+    const status = await app.inject({ method: 'GET', url: '/api/v1/auth/status' });
+    expect(status.statusCode).toBe(200);
+    expect(status.json()).toEqual({ initialized: true });
+
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: 'admin', password: '1234' },
+    });
+    expect(loginRes.statusCode).toBe(200);
+    const user = loginRes.json().user;
+    expect(user.systemRole).toBe('admin');
+    expect(user.username).toBe('admin');
+    expect(user.name).toBe('管理员');
+
+    const cookie = cookieFrom(loginRes);
+    const me = await app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { cookie },
+    });
+    expect(me.statusCode).toBe(200);
+    expect(me.json().user.systemRole).toBe('admin');
+
+    const setup = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/setup',
+      payload: { name: '其他人', username: 'other', password: 'password123' },
+    });
+    expect(setup.statusCode).toBe(409);
+    expect(setup.json().error.code).toBe('ALREADY_INITIALIZED');
+
+    // Only the auto-created admin exists.
+    const users = await app.inject({
+      method: 'GET',
+      url: '/api/v1/users',
+      headers: { cookie },
+    });
+    expect(users.json().users).toHaveLength(1);
+  });
+
+  it('lets admin create members and invite registrations with only a name, then login by name', async () => {
+    await useAutoInitAdminApp();
+    const admin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: 'admin', password: '1234' },
+    });
+    const adminCookie = cookieFrom(admin);
+
+    // Admin creates a member with only a Chinese name.
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users',
+      headers: { cookie: adminCookie },
+      payload: { name: '李夏', password: 'password123' },
+    });
+    expect(created.statusCode).toBe(201);
+    const lixia = created.json().user;
+    expect(lixia.name).toBe('李夏');
+    expect(lixia.username).toBe('李夏');
+
+    const loginByName = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: '李夏', password: 'password123' },
+    });
+    expect(loginByName.statusCode).toBe(200);
+    expect(loginByName.json().user.id).toBe(lixia.id);
+    const memberCookie = cookieFrom(loginByName);
+
+    const profile = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/auth/profile',
+      headers: { cookie: memberCookie },
+      payload: { name: '李夏（新）' },
+    });
+    expect(profile.statusCode).toBe(200);
+    expect(profile.json().user.name).toBe('李夏（新）');
+
+    const loginAfterRename = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: '李夏（新）', password: 'password123' },
+    });
+    expect(loginAfterRename.statusCode).toBe(200);
+    expect(loginAfterRename.json().user.id).toBe(lixia.id);
+
+    // Duplicate derived name is rejected with a clear message.
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users',
+      headers: { cookie: adminCookie },
+      payload: { name: '李夏', password: 'password123' },
+    });
+    expect(duplicate.statusCode).toBe(409);
+    expect(duplicate.json().error.code).toBe('USERNAME_TAKEN');
+    expect(duplicate.json().error.message).toMatch(/已被使用/);
+
+    // Latin names derive a lowercase username.
+    const latin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/users',
+      headers: { cookie: adminCookie },
+      payload: { name: 'Alice', password: 'password123' },
+    });
+    expect(latin.statusCode).toBe(201);
+    expect(latin.json().user.username).toBe('alice');
+    const aliceLogin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: 'ALICE', password: 'password123' },
+    });
+    expect(aliceLogin.statusCode).toBe(200);
+
+    // Invite registration with only a name also derives username and can login by name.
+    const inv = await app.inject({
+      method: 'POST',
+      url: '/api/v1/invites',
+      headers: { cookie: adminCookie },
+      payload: {},
+    });
+    const code = inv.json().invite.code;
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      payload: { code, name: '陈默', password: 'password123' },
+    });
+    expect(reg.statusCode).toBe(201);
+    expect(reg.json().user.name).toBe('陈默');
+    expect(reg.json().user.username).toBe('陈默');
+
+    const chenLogin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: '陈默', password: 'password123' },
+    });
+    expect(chenLogin.statusCode).toBe(200);
+    expect(chenLogin.json().user.name).toBe('陈默');
+
+    const duplicateReg = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      payload: { code, name: '李夏', password: 'password123' },
+    });
+    expect(duplicateReg.statusCode).toBeGreaterThanOrEqual(400);
+  });
+
+  it('does not touch existing users when autoInitAdmin is enabled', async () => {
+    await app.close();
+    const dbPath = join(dataDir, 'existing.db');
+    const seeded = await buildApp({ dbPath, dataDir, sessionSecret: 'test-secret' });
+    const setup = await seeded.inject({
+      method: 'POST',
+      url: '/api/v1/auth/setup',
+      payload: { name: '张伟', username: 'zhangwei', password: 'taskfactory' },
+    });
+    expect(setup.statusCode).toBe(201);
+    await seeded.close();
+
+    app = await buildApp({
+      dbPath,
+      dataDir,
+      sessionSecret: 'test-secret',
+      autoInitAdmin: true,
+    });
+    const defaultAdmin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: 'admin', password: '1234' },
+    });
+    expect(defaultAdmin.statusCode).toBe(401);
+    const existing = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { username: 'zhangwei', password: 'taskfactory' },
+    });
+    expect(existing.statusCode).toBe(200);
+  });
+});

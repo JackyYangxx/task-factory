@@ -159,10 +159,17 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse({ ...base, password: '12345678' }).success).toBe(true);
   });
 
-  it('requires a username of at least 2 characters (after trimming)', () => {
+  it('requires a username of at least 2 characters (after trimming) when provided', () => {
     expect(registerSchema.safeParse({ ...base, username: 'a' }).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, username: ' a ' }).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, username: 'ab' }).success).toBe(true);
+  });
+
+  it('allows omitting username and derives it from name', () => {
+    const { username: _ignored, ...withoutUsername } = base;
+    const result = registerSchema.safeParse(withoutUsername);
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.username).toBeUndefined();
   });
 
   it('requires code and name', () => {
@@ -291,6 +298,9 @@ describe('remaining validation schemas', () => {
 
     expect(
       createUserSchema.safeParse({ name: '林晓', username: 'lin', password: 'password' }).success,
+    ).toBe(true);
+    expect(
+      createUserSchema.safeParse({ name: '林晓', password: 'password' }).success,
     ).toBe(true);
     expect(
       createUserSchema.safeParse({ name: '林晓', username: 'l', password: 'password' }).success,

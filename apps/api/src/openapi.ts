@@ -239,7 +239,7 @@ export function buildOpenApiSpec(publicUrl?: string) {
         },
         SetupInput: {
           type: 'object',
-          required: ['name', 'username', 'password'],
+          required: ['name', 'password'],
           properties: {
             name: { type: 'string' },
             username: { type: 'string' },
@@ -248,7 +248,7 @@ export function buildOpenApiSpec(publicUrl?: string) {
         },
         RegisterInput: {
           type: 'object',
-          required: ['code', 'name', 'username', 'password'],
+          required: ['code', 'name', 'password'],
           properties: {
             code: { type: 'string' },
             name: { type: 'string' },

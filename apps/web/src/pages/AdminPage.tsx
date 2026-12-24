@@ -16,7 +16,7 @@ import { Modal } from '../components/ui/Overlay';
 import { useToast } from '../components/ui/Toast';
 
 const inputClass =
-  'min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
+  'tech-input-surface min-h-[44px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-ring';
 
 const accentBtn =
   'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-gutter-md py-gutter-sm rounded bg-accent text-white font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors duration-state-change hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
@@ -30,7 +30,6 @@ export function AdminPage() {
   const { showToast } = useToast();
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
@@ -91,11 +90,10 @@ export function AdminPage() {
   async function handleCreateMember(e: FormEvent) {
     e.preventDefault();
     try {
-      await createUser({ name: newName, username: newUsername, password: newPassword });
-      showToast(`已创建成员账号 ${newUsername.trim()}`);
+      await createUser({ name: newName, username: newName, password: newPassword });
+      showToast(`已创建成员账号 ${newName.trim()}`);
       setMemberModalOpen(false);
       setNewName('');
-      setNewUsername('');
       setNewPassword('');
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : '创建失败。', 'error');
@@ -137,7 +135,7 @@ export function AdminPage() {
     <div className="flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
-          <h1 className="font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
             管理后台
           </h1>
           <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -166,7 +164,7 @@ export function AdminPage() {
       </header>
 
       {/* Invite card */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+      <section className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
         {shownInviteUrl ? (
           <>
             <div className="flex flex-col gap-1 min-w-0">
@@ -195,7 +193,7 @@ export function AdminPage() {
       </section>
 
       {/* Members table */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm overflow-hidden">
+      <section className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             团队成员（{db.users.length}）
@@ -206,11 +204,10 @@ export function AdminPage() {
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-body-sm">
+          <table className="tech-table w-full text-left border-collapse text-body-sm">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                 <th className="px-gutter-lg py-gutter-sm">姓名</th>
-                <th className="px-gutter-lg py-gutter-sm">账号</th>
                 <th className="px-gutter-lg py-gutter-sm">角色</th>
                 <th className="px-gutter-lg py-gutter-sm">状态</th>
                 <th className="px-gutter-lg py-gutter-sm text-right">操作</th>
@@ -221,9 +218,6 @@ export function AdminPage() {
                 <tr key={u.id}>
                   <td className="px-gutter-lg py-gutter-sm font-title text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                     {u.name}
-                  </td>
-                  <td className="px-gutter-lg py-gutter-sm font-label text-label-lg text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
-                    {u.username}
                   </td>
                   <td className="px-gutter-lg py-gutter-sm whitespace-nowrap">
                     {u.systemRole === 'admin' ? (
@@ -276,7 +270,7 @@ export function AdminPage() {
       </section>
 
       {/* Tokens audit */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm overflow-hidden">
+      <section className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm overflow-hidden">
         <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             成员访问令牌（CLI / MCP）
@@ -286,7 +280,7 @@ export function AdminPage() {
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-body-sm">
+          <table className="tech-table w-full text-left border-collapse text-body-sm">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                 <th className="px-gutter-lg py-gutter-sm">名称</th>
@@ -363,20 +357,13 @@ export function AdminPage() {
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="显示名"
+              placeholder="例如：李夏"
               className={inputClass}
               autoFocus
             />
-          </label>
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-title text-label-lg">账号</span>
-            <input
-              type="text"
-              value={newUsername}
-              onChange={(e) => setNewUsername(e.target.value)}
-              placeholder="例如：lixia"
-              className={inputClass}
-            />
+            <span className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              可填写真实姓名或花名，同时作为登录账号。
+            </span>
           </label>
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-title text-label-lg">初始密码</span>

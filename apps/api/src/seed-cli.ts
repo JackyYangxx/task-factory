@@ -29,7 +29,8 @@ if (reset) {
 const seeded = seedDemo(ctx);
 if (seeded) {
   console.log(`Seeded demo data into ${dbPath}`);
-  console.log('Demo accounts (password: taskfactory): zhangwei (Admin), linxiao, chenmo, sushan, wanghao');
+  console.log('默认管理员：admin / 1234（请登录后修改密码）');
+  console.log('成员账号（密码均为 taskfactory）：linxiao, chenmo, sushan, wanghao');
 } else {
   console.log('Database already has users; skipping. Use --reset to wipe and reseed.');
 }

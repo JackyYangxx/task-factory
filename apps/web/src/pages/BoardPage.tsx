@@ -46,7 +46,7 @@ function Column({
       ref={setNodeRef}
       data-column={STATUS_LABEL[status]}
       className={cn(
-        'w-[300px] lg:w-auto min-w-0 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border p-gutter-sm flex flex-col gap-gutter-sm transition-colors duration-state-change',
+        'tech-column w-[300px] lg:w-auto min-w-0 rounded-md bg-light-surface-container-low/80 dark:bg-dark-surface-container-low/80 border p-gutter-sm flex flex-col gap-gutter-sm transition-colors duration-state-change',
         isOver
           ? 'border-ring ring-2 ring-ring/40'
           : 'border-light-outline-variant dark:border-dark-outline-variant',
@@ -54,7 +54,7 @@ function Column({
     >
       <div className="flex items-center justify-between px-gutter-xs py-1">
         <div className="flex items-center gap-gutter-sm">
-          <span className={cn('w-2.5 h-2.5 rounded-full', statusDotClass(status))} aria-hidden="true" />
+          <span className={cn('status-dot w-2.5 h-2.5 rounded-full', statusDotClass(status))} aria-hidden="true" />
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             {STATUS_LABEL[status]}
           </h2>
@@ -102,9 +102,9 @@ function CompletedTable({
           已完成的任务统一归档在此页签
         </span>
       </div>
-      <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm overflow-hidden">
+      <div className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-body-sm">
+          <table className="tech-table w-full text-left border-collapse text-body-sm">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                 <th className="px-gutter-md py-gutter-sm whitespace-nowrap">ID</th>
@@ -323,7 +323,7 @@ export function BoardPage() {
     <div className="flex-1 flex flex-col px-gutter-md lg:px-gutter-lg py-gutter-lg gap-gutter-md min-w-0">
       <section
         aria-label="看板筛选与操作"
-        className="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md"
+        className="tech-toolbar flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md"
       >
         <div className="flex flex-wrap items-center gap-gutter-sm flex-1">
           <div className="relative flex-1 min-w-[220px] max-w-xs">
@@ -434,7 +434,7 @@ export function BoardPage() {
               className={cn(
                 'min-h-[36px] inline-flex items-center gap-1.5 px-gutter-sm rounded font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors',
                 view === 'board'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-sm'
+                  ? 'tech-tab-active text-light-primary dark:text-dark-primary shadow-sm'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface',
               )}
             >
@@ -448,7 +448,7 @@ export function BoardPage() {
               className={cn(
                 'min-h-[36px] inline-flex items-center gap-1.5 px-gutter-sm rounded font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors',
                 view === 'list'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-sm'
+                  ? 'tech-tab-active text-light-primary dark:text-dark-primary shadow-sm'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface',
               )}
             >
@@ -462,7 +462,7 @@ export function BoardPage() {
               className={cn(
                 'min-h-[36px] inline-flex items-center gap-1.5 px-gutter-sm rounded font-title text-label-lg whitespace-nowrap cursor-pointer transition-colors',
                 view === 'done'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-sm'
+                  ? 'tech-tab-active text-light-primary dark:text-dark-primary shadow-sm'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface',
               )}
             >
@@ -547,9 +547,9 @@ export function BoardPage() {
         </DndContext>
       ) : view === 'list' ? (
         <section aria-label="Task 列表视图" className="flex-1 flex flex-col gap-gutter-md">
-          <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-sm overflow-hidden">
+          <div className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-body-sm">
+              <table className="tech-table w-full text-left border-collapse text-body-sm">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                     <th className="px-gutter-md py-gutter-sm whitespace-nowrap">ID</th>

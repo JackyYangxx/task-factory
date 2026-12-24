@@ -37,7 +37,7 @@ export function MyTasksPage() {
   return (
     <div className="flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
       <header className="flex flex-col gap-gutter-xs">
-        <h1 className="font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
+        <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface">
           我的 Task
         </h1>
         <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -99,7 +99,7 @@ export function MyTasksPage() {
                 key={task.id}
                 to={`/tasks/${task.id}`}
                 state={{ from: location.pathname + location.search }}
-                className="flex items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-md hover:border-light-primary/50 dark:hover:border-dark-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="task-row-card tech-card flex items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex flex-col gap-1 min-w-0">
                   <div className="flex items-center gap-gutter-sm">

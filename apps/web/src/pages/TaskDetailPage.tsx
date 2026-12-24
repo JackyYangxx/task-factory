@@ -145,7 +145,7 @@ function EntryView({
         type="button"
         onClick={onToggle}
         aria-expanded={false}
-        className="w-full text-left rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 flex items-center gap-2 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="timeline-collapsed-row entry-enter w-full text-left rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 flex items-center gap-2 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high cursor-pointer transition-all duration-200 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Avatar user={author} size="xs" />
         <span className="font-title text-body-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap shrink-0">
@@ -170,7 +170,7 @@ function EntryView({
   const isOwn = entry.authorId === currentUser.id;
 
   return (
-    <div className="rounded-md border border-light-primary/50 dark:border-dark-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-sm">
+    <div className="timeline-entry-expanded entry-enter rounded-md border border-light-primary/50 dark:border-dark-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-sm">
       <div className="flex items-center gap-2 flex-wrap">
         <Avatar user={author} size="sm" />
         <span className="font-title text-body-sm text-light-on-surface dark:text-dark-on-surface">
@@ -558,7 +558,7 @@ export function TaskDetailPage() {
               </span>
             )}
           </div>
-          <h1 className="font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface break-words">
+          <h1 className="page-title font-headline text-[26px] leading-9 font-bold text-light-on-surface dark:text-dark-on-surface break-words">
             {task.title}
           </h1>
         </div>
@@ -629,7 +629,7 @@ export function TaskDetailPage() {
       {task.blocked && (
         <div
           role="status"
-          className="rounded-md border border-status-blocked/40 bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
+          className="blocked-banner rounded-md border border-status-blocked/40 bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
         >
           <p className="flex items-start gap-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -656,7 +656,7 @@ export function TaskDetailPage() {
           {/* Info card */}
           <section
             aria-label="Task 信息"
-            className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md"
+            className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md"
           >
             <div>
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-sm">
@@ -735,7 +735,7 @@ export function TaskDetailPage() {
           {/* Timeline card */}
           <section
             aria-label="进展时间线"
-            className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md"
+            className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md"
           >
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
@@ -747,7 +747,7 @@ export function TaskDetailPage() {
             </div>
 
             {canPost ? (
-              <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-sm flex flex-col gap-gutter-sm">
+              <div className="tech-input-surface rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-sm flex flex-col gap-gutter-sm">
                 <textarea
                   rows={3}
                   value={content}
@@ -865,7 +865,7 @@ export function TaskDetailPage() {
         {/* Right column */}
         <aside
           aria-label="协作信息"
-          className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-sm lg:sticky lg:top-20"
+          className="tech-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-sm lg:sticky lg:top-20"
         >
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-xs">
             协作信息

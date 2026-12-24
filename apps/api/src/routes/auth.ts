@@ -49,7 +49,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx) {
     const input = parseBody(createUserSchema, req.body);
     const row = {
       id: newId('u'),
-      username: input.username.trim().toLowerCase(),
+      username: (input.username ?? input.name).trim().toLowerCase(),
       name: input.name.trim(),
       email: null,
       passwordHash: hashPassword(input.password),
@@ -65,10 +65,16 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx) {
   // Public: login
   app.post('/auth/login', { config: { public: true } }, async (req, reply) => {
     const input = parseBody(loginSchema, req.body);
-    const username = input.username.trim().toLowerCase();
-    const row = db.select().from(users).where(eq(users.username, username)).get() as
-      | UserRow
-      | undefined;
+    const rawLogin = input.username.trim();
+    let row = db
+      .select()
+      .from(users)
+      .where(eq(users.username, rawLogin.toLowerCase()))
+      .get() as UserRow | undefined;
+    if (!row) {
+      // Single-name login fallback: match the display name (supports Chinese and mixed case).
+      row = db.select().from(users).where(eq(users.name, rawLogin)).get() as UserRow | undefined;
+    }
     if (!row || !verifyPassword(input.password, row.passwordHash)) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', '账号或密码不正确，请重试。');
     }
@@ -82,7 +88,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx) {
   // Public: register via invite
   app.post('/auth/register', { config: { public: true } }, async (req, reply) => {
     const input = parseBody(registerSchema, req.body);
-    const username = input.username.trim().toLowerCase();
+    const username = (input.username ?? input.name).trim().toLowerCase();
     let created!: UserRow;
     const run = sqlite.transaction(() => {
       const invite = db
@@ -96,7 +102,9 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx) {
         throw new ApiError(400, 'INVITE_EXPIRED', '该邀请链接已过期，请联系 Admin 重新生成。');
       }
       const existing = db.select().from(users).where(eq(users.username, username)).get();
-      if (existing) throw new ApiError(409, 'USERNAME_TAKEN', '该账号已被使用，请换一个。');
+      if (existing) {
+        throw new ApiError(409, 'USERNAME_TAKEN', '该姓名/账号已被使用，请换一个。');
+      }
 
       const at = nowIso();
       created = {

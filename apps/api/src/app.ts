@@ -10,7 +10,7 @@ import { eq } from 'drizzle-orm';
 import { apiTokens, sessions, users } from './db/schema.js';
 import { createDb } from './db/client.js';
 import { ApiError, registerErrorHandling } from './lib/errors.js';
-import { sha256 } from './lib/crypto.js';
+import { hashPassword, newId, sha256 } from './lib/crypto.js';
 import { nowIso, toPublicUser, type UserRow } from './services.js';
 import type { Ctx } from './context.js';
 import type { User } from '@task-factory/shared';
@@ -28,6 +28,8 @@ export interface BuildAppOptions {
   sessionSecret?: string;
   staticDir?: string;
   logger?: boolean;
+  /** When true and the database has no users, create the default admin (admin / 1234). */
+  autoInitAdmin?: boolean;
 }
 
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'DELETE', 'PUT']);
@@ -54,6 +56,26 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.decorateRequest('currentUser', null);
   app.decorateRequest('authMethod', null);
   registerErrorHandling(app);
+
+  if (options.autoInitAdmin) {
+    const userCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
+    if (userCount === 0) {
+      const row: UserRow = {
+        id: newId('u'),
+        username: 'admin',
+        name: '管理员',
+        email: null,
+        passwordHash: hashPassword('1234'),
+        systemRole: 'admin',
+        isActive: true,
+        createdAt: nowIso(),
+      };
+      db.insert(users).values(row).run();
+      app.log.info(
+        '已自动创建默认管理员账号 admin（初始密码 1234），请登录后立即修改密码。',
+      );
+    }
+  }
 
   await app.register(cookie, {
     secret: options.sessionSecret ?? process.env.SESSION_SECRET ?? 'task-factory-dev-secret',

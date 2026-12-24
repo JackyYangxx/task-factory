@@ -20,10 +20,10 @@ import { cn } from '../lib/format';
 
 function navClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md rounded font-title text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md rounded font-title text-label-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
     isActive
-      ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
-      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container',
+      ? 'nav-pill-active text-light-on-primary-container dark:text-dark-on-primary-container'
+      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low/80 dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface',
   );
 }
 
@@ -129,17 +129,22 @@ export function AppShell() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface">
-      <header className="sticky top-0 z-30 h-14 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+    <div className="app-shell min-h-screen flex flex-col">
+      <div className="ambient-orbs" aria-hidden="true">
+        <span className="orb orb-a" />
+        <span className="orb orb-b" />
+        <span className="orb orb-c" />
+      </div>
+      <header className="tech-header sticky top-0 z-30 h-14 border-b border-light-outline-variant/70 dark:border-dark-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-lg min-w-0">
           <NavLink
             to="/board"
             className="flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1 shrink-0"
           >
-            <span className="w-8 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+            <span className="brand-mark w-8 h-8 rounded text-white flex items-center justify-center">
               <Layers className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span className="font-headline text-headline-md tracking-tight">Task Factory</span>
+            <span className="brand-name font-headline text-headline-md tracking-tight">Task Factory</span>
           </NavLink>
 
           <nav aria-label="主导航" className="hidden md:flex items-center gap-gutter-xs">
@@ -270,7 +275,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col min-w-0">
+      <main className="relative z-10 flex-1 flex flex-col min-w-0">
         <Outlet />
       </main>
     </div>

@@ -4,7 +4,7 @@
  *
  * Starts the built API on a random localhost port with a temporary DATA_DIR,
  * then drives the real REST API, CLI (`tfactory`) and MCP server over stdio:
- *   setup admin -> invite registration -> create task -> claim -> team ->
+ *   auto-init default admin -> invite registration (single name) -> create task -> claim -> team ->
  *   API progress + attachment -> CLI stdin/file/block -> MCP list/add_progress ->
  *   member leave -> submit review -> accept -> archive -> token revocation.
  *
@@ -291,16 +291,18 @@ async function runFlow() {
   const { request, sessionCookie, uploadFile } = makeClient(base);
   logStep(`API 已启动：${base}，临时 DATA_DIR=${dataDir}`);
 
-  // 1. First-run setup + admin.
+  // 1. Startup auto-creates the default admin; no manual setup needed.
   const statusBefore = await request('GET', '/auth/status');
   assert.equal(statusBefore.status, 200);
-  assert.deepEqual(statusBefore.data, { initialized: false });
+  assert.deepEqual(statusBefore.data, { initialized: true });
 
-  const setup = await request('POST', '/auth/setup', {
-    body: { name: '张伟', username: 'zhangwei', password: 'taskfactory' },
+  const adminLogin = await request('POST', '/auth/login', {
+    body: { username: 'admin', password: '1234' },
   });
-  assert.equal(setup.status, 201, JSON.stringify(setup.data));
-  const adminCookie = sessionCookie(setup);
+  assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.data));
+  assert.equal(adminLogin.data.user.systemRole, 'admin');
+  assert.equal(adminLogin.data.user.name, '管理员');
+  const adminCookie = sessionCookie(adminLogin);
 
   const statusAfter = await request('GET', '/auth/status');
   assert.deepEqual(statusAfter.data, { initialized: true });
@@ -325,26 +327,35 @@ async function runFlow() {
     body: {
       code: invite.data.invite.code,
       name: '林晓',
-      username: 'linxiao',
       password: 'password123',
     },
   });
   assert.equal(register.status, 201, JSON.stringify(register.data));
   assert.equal(register.data.user.systemRole, 'member');
-  const linCookie = sessionCookie(register);
+  assert.equal(register.data.user.name, '林晓');
+  assert.equal(register.data.user.username, '林晓');
   const lin = register.data.user;
 
-  // Admin creates a collaborator account directly.
+  // Single-name login: log in with the display name (no username supplied).
+  const linLogin = await request('POST', '/auth/login', {
+    body: { username: '林晓', password: 'password123' },
+  });
+  assert.equal(linLogin.status, 200, JSON.stringify(linLogin.data));
+  const linCookie = sessionCookie(linLogin);
+
+  // Admin creates a collaborator account directly with only a name.
   const chenRes = await request('POST', '/users', {
     cookie: adminCookie,
-    body: { name: '陈默', username: 'chenmo', password: 'password123' },
+    body: { name: '陈默', password: 'password123' },
   });
   assert.equal(chenRes.status, 201, JSON.stringify(chenRes.data));
   const chen = chenRes.data.user;
+  assert.equal(chen.name, '陈默');
+  assert.equal(chen.username, '陈默');
   const chenLogin = await request('POST', '/auth/login', {
-    body: { username: 'chenmo', password: 'password123' },
+    body: { username: '陈默', password: 'password123' },
   });
-  assert.equal(chenLogin.status, 200);
+  assert.equal(chenLogin.status, 200, JSON.stringify(chenLogin.data));
   const chenCookie = sessionCookie(chenLogin);
 
   // 3. Member creates task, claims it and builds a team.

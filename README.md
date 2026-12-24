@@ -17,6 +17,7 @@
 - **数据层**：Task 编号使用 `TF-xxx` 文本主键（从 `TF-101` 递增）；登录后 30 秒轮询（页面可见时）+ 窗口聚焦/可见性刷新 + 顶栏手动刷新；写操作后 `refreshAll`；看板拖拽/菜单移动为乐观更新，失败回滚并提示。
 - **OpenAPI**：`/api/v1/openapi.json` 与 Swagger UI `/api/v1/docs`，均需登录。
 - **CLI 与 MCP**：读取 Task / 时间线、提交进展；`tfactory --file` 与 MCP `filePath` 真实上传附件。
+- **账号与视觉**：空库自动初始化默认管理员 `admin / 1234`；系统只用一个「姓名」（真实姓名或花名，同时作为登录名）；整体采用蓝青渐变网格、漂浮光晕、玻璃拟态卡片、渐变主按钮、卡片/时间线光效与动效（尊重 `prefers-reduced-motion`）。
 
 ## 工程结构
 
@@ -45,17 +46,19 @@ pnpm dev:api
 pnpm dev:web
 ```
 
-首次使用有两种方式：
+首次使用：
 
-- **初始化正式管理员**：打开 http://127.0.0.1:5173/login。登录页调用 `GET /api/v1/auth/status`；系统未初始化时默认展示「创建管理员」页签，创建第一个 Admin 账号（不设默认密码）。已初始化后该页签只显示提示，请直接登录。
+- **默认管理员**：空数据库首次启动时自动创建管理员 `admin / 1234`；登录页只提供「登录」「邀请注册」两个页签（不再有创建管理员流程）。登录后请到「个人设置」修改密码。
 - **写入演示数据**（可选，用于体验完整界面）：先停止 API，再运行：
 
 ```bash
 pnpm seed
 ```
 
-演示账号密码均为 `taskfactory`：`zhangwei`（Admin）、`linxiao`、`chenmo`、`sushan`、`wanghao`。
+演示数据账号：`admin`（管理员，密码 `1234`）；成员 `linxiao`、`chenmo`、`sushan`、`wanghao`（密码均为 `taskfactory`）。成员也可以由管理员在「管理后台 → 生成邀请链接」邀请注册。
 重置演示数据：`pnpm --filter @task-factory/api exec tsx src/seed-cli.ts --reset`。
+
+**账号命名**：系统只使用一个名称（可填真实姓名或花名，同时作为登录名）。邀请注册与新建成员只填写「姓名」+ 密码，不再单独设置账号；历史数据中的旧登录名仍可登录。
 
 ## 生产构建与运行（单进程，无需 Docker）
 
@@ -65,7 +68,7 @@ pnpm build             # 构建 shared / api / web / cli / mcp
 pnpm start             # node apps/api/dist/index.js，同时托管 API 与 apps/web/dist
 ```
 
-访问 http://localhost:3001 。默认数据目录为仓库根目录 `data/`（数据库 `data/task-factory.db`，上传文件 `data/uploads/`），可用环境变量覆盖：
+访问 http://localhost:3001 （默认管理员 `admin / 1234`，首次登录后请修改密码）。默认数据目录为仓库根目录 `data/`（数据库 `data/task-factory.db`，上传文件 `data/uploads/`），可用环境变量覆盖：
 
 | 变量 | 说明 | 默认值 |
 |---|---|---|
@@ -154,17 +157,17 @@ pnpm test        # 单元/集成测试：shared + API + Web
 pnpm test:e2e    # 无浏览器全链路 E2E：自动构建 shared/api/cli/mcp 后运行 scripts/e2e.mjs
 ```
 
-`pnpm test` 依次运行 shared 构建与单测、API 集成测试、Web 单元/组件测试（共 164 个用例：32 + 44 + 88）。
+`pnpm test` 依次运行 shared 构建与单测、API 集成测试、Web 单元/组件测试（共 169 个用例：33 + 47 + 89）。
 
-- **共享层（`packages/shared`，Vitest，32 个用例）**：Zod schema 单测——`addEntrySchema`（仅允许 `cli`/`mcp`/`api` 来源，拒绝 `web`/`system` 与客户端 `system` 类型；`attachmentIds` 上限 10；内容非空）、`createTaskSchema` / `updateTaskSchema`（标题、priority、tags、仓库 URL、截止日期、部分更新与清空）、`claimTaskSchema`、`moveStatusSchema`、`updateEntrySchema`、`addMemberSchema`、`updateMemberSchema`、`setOwnerSchema`、`createInviteSchema`（1–90 天、默认 7 天）、`createTokenSchema`、`registerSchema` / `createUserSchema` / `loginSchema` / `changePasswordSchema` / `updateProfileSchema`；以及 `STATUS_LABEL` / `PRIORITY_LABEL` / `ENTRY_TYPE_LABEL` / `BOARD_COLUMNS` / `ENTRY_TYPES` / `ENTRY_SOURCES` / `ERROR_CODES` 常量导出。
-- **API 集成测试（`apps/api`，Vitest + `fastify.inject()` + 临时/内存 SQLite，44 个用例）**：覆盖认证（首次 setup 仅一次、登录/停用/改密/资料校验、邀请有效期与过期/已用/重复账号/无效邀请、Cookie 签名篡改与 Secure 标记）、权限矩阵（Admin/发起人/Owner/Member/其他成员；含发起人不可管理成员）、状态流转全部允许/禁止路径与 403/409、取消/归档规则（仅 done/cancelled、幂等）、阻塞/解除阻塞与重复解除、成员增改删与系统事件、时间线（分页默认 20/offset/上限、系统事件不可编辑删除、条目作者权限、`source` 推导与伪造拒绝）、附件（全部 MIME 白名单、20MB/413、未登录、缺失文件、路径穿越文件名、跨 Task/已绑定/超过 10 个、删除条目软删附件且下载 404）、CSRF 同源校验（POST/PATCH/DELETE、Origin/Referer、畸形 Origin、无 Origin 放行）、Bearer 令牌（下发/吊销/lastUsedAt/管理员吊销任意 Token/停用用户失效/非 Admin 403）、`auth/status`、OpenAPI 鉴权、Owner 指派清理 `task_members`、统一错误体与未知路由。
-- **Web 单元/组件测试（`apps/web`，Vitest + jsdom + Testing Library，13 个文件 88 个用例）**：
+- **共享层（`packages/shared`，Vitest，33 个用例）**：Zod schema 单测——`addEntrySchema`（仅允许 `cli`/`mcp`/`api` 来源，拒绝 `web`/`system` 与客户端 `system` 类型；`attachmentIds` 上限 10；内容非空）、`createTaskSchema` / `updateTaskSchema`（标题、priority、tags、仓库 URL、截止日期、部分更新与清空）、`claimTaskSchema`、`moveStatusSchema`、`updateEntrySchema`、`addMemberSchema`、`updateMemberSchema`、`setOwnerSchema`、`createInviteSchema`（1–90 天、默认 7 天）、`createTokenSchema`、`registerSchema` / `createUserSchema` / `loginSchema` / `changePasswordSchema` / `updateProfileSchema`；以及 `STATUS_LABEL` / `PRIORITY_LABEL` / `ENTRY_TYPE_LABEL` / `BOARD_COLUMNS` / `ENTRY_TYPES` / `ENTRY_SOURCES` / `ERROR_CODES` 常量导出。
+- **API 集成测试（`apps/api`，Vitest + `fastify.inject()` + 临时/内存 SQLite，47 个用例）**：覆盖认证（首次 setup 仅一次、登录/停用/改密/资料校验、邀请有效期与过期/已用/重复账号/无效邀请、Cookie 签名篡改与 Secure 标记）、权限矩阵（Admin/发起人/Owner/Member/其他成员；含发起人不可管理成员）、状态流转全部允许/禁止路径与 403/409、取消/归档规则（仅 done/cancelled、幂等）、阻塞/解除阻塞与重复解除、成员增改删与系统事件、时间线（分页默认 20/offset/上限、系统事件不可编辑删除、条目作者权限、`source` 推导与伪造拒绝）、附件（全部 MIME 白名单、20MB/413、未登录、缺失文件、路径穿越文件名、跨 Task/已绑定/超过 10 个、删除条目软删附件且下载 404）、CSRF 同源校验（POST/PATCH/DELETE、Origin/Referer、畸形 Origin、无 Origin 放行）、Bearer 令牌（下发/吊销/lastUsedAt/管理员吊销任意 Token/停用用户失效/非 Admin 403）、`auth/status`、OpenAPI 鉴权、Owner 指派清理 `task_members`、统一错误体与未知路由。
+- **Web 单元/组件测试（`apps/web`，Vitest + jsdom + Testing Library，13 个文件 89 个用例）**：
   - `src/lib/api.test.ts`（10 个）：权限辅助函数、角色判断、状态流转与时间线/最新进展辅助逻辑；
   - `src/__tests__/TaskCard.test.tsx`（9 个）：卡片菜单移动与空态、Escape 关闭、`in_review` 角色可见性、阻塞/已验收/已取消标记、进展摘要/标签/目标人数/逾期日期；
   - `src/__tests__/TaskDetailPage.test.tsx`（20 个）：时间线默认只展开最新一条非系统条目与展开/折叠、系统事件与来源/AI 标记、附件下载与图片预览、编辑/删除自己的条目、发布进展（含 attachmentIds 与移除待上传附件）、认领（组队需求）、开始/提交验收/打回、验收与打回角色显隐、取消/归档按钮（仅 done/cancelled）、阻塞横幅与解除阻塞、成员增改删、Admin 变更 Owner、编辑抽屉、公开状态与归档只读约束；
   - `src/__tests__/NewTaskDrawer.test.tsx`（7 个）：标题校验与错误清除、字段/标签/仓库映射、创建后图片上传并写回描述、移除待上传图片、创建失败保留表单并提示；
   - `src/__tests__/EditTaskDrawer.test.tsx`（3 个）：标题校验、全字段/标签/仓库替换提交、图片上传追加 Markdown；
-  - `src/__tests__/LoginPage.test.tsx` + `LoginPageFlows.test.tsx`（8 个）：首启管理员页签/已初始化提示、登录成功/失败与密码显隐、邀请链接预填与错误、管理员创建本地校验与服务端/通用错误；
+  - `src/__tests__/LoginPage.test.tsx` + `LoginPageFlows.test.tsx`（8 个）：仅登录/邀请注册两页签、单一姓名输入、登录成功/失败与密码显隐、邀请链接预填与错误、邀请提交与通用错误；
   - `src/__tests__/BoardPage.test.tsx`（6 个）：四列活跃看板 + 已完成独立页签表格、筛选（搜索/Owner/标签/优先级/已归档开关）/列表视图/已完成页签切换、菜单移动乐观更新成功与失败回滚 toast、验收通过后移入已完成页签；
   - `src/__tests__/AppShell.test.tsx`（6 个）：导航与 Admin 入口、主题切换、登出、30 秒可见轮询、focus/visibilitychange 刷新、手动刷新禁用态与失败 toast；
   - `src/__tests__/AdminPage.test.tsx`（6 个）：非管理员拦截、邀请有效期（默认/30 天/1–90 钳制/URL/失败提示）、成员建号/重置密码/停用启用、Token 审计与吊销确认；

@@ -68,9 +68,11 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post('/users', async (req, reply) => {
     requireAdmin(req);
     const input = parseBody(createUserSchema, req.body);
-    const username = input.username.trim().toLowerCase();
+    const username = (input.username ?? input.name).trim().toLowerCase();
     const existing = db.select().from(users).where(eq(users.username, username)).get();
-    if (existing) throw new ApiError(409, 'USERNAME_TAKEN', '该账号已被使用。');
+    if (existing) {
+      throw new ApiError(409, 'USERNAME_TAKEN', '该姓名/账号已被使用，请换一个。');
+    }
     const row: UserRow = {
       id: newId('u'),
       username,

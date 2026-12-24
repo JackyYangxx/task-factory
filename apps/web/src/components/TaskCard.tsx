@@ -84,17 +84,17 @@ export function TaskCardContent({
   return (
     <article
       className={cn(
-        'group rounded-md border bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-md shadow-sm transition-[transform,box-shadow,border-color] duration-state-change',
+        'task-card group rounded-md border bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 p-gutter-md shadow-sm',
         task.blocked
-          ? 'border-status-blocked/70 dark:border-status-blocked/80'
-          : 'border-light-outline-variant dark:border-dark-outline-variant',
+          ? 'task-card-blocked border-status-blocked/70 dark:border-status-blocked/80'
+          : 'border-light-outline-variant/90 dark:border-dark-outline-variant',
         overlay
           ? 'shadow-lg rotate-1'
-          : 'hover:shadow-md hover:-translate-y-0.5 focus-within:ring-2 focus-within:ring-ring',
+          : 'focus-within:ring-2 focus-within:ring-ring',
       )}
     >
       <div className="flex items-center justify-between gap-gutter-sm mb-gutter-xs">
-        <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap shrink-0">
+        <span className="tech-id font-label text-label-sm tabular-nums whitespace-nowrap shrink-0">
           {task.id}
         </span>
         <div className="flex items-center gap-gutter-xs">
