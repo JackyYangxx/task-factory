@@ -54,13 +54,14 @@ export function AttachmentList({ attachments }: { attachments?: Attachment[] | n
                 target="_blank"
                 rel="noreferrer"
                 title={`查看 ${attachment.originalName}`}
-                className="block rounded border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-high cursor-pointer"
+                className="flex h-24 w-36 items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-high cursor-pointer"
               >
                 <img
                   src={url}
                   alt={attachment.originalName}
                   loading="lazy"
-                  className="max-h-40 max-w-[240px] object-contain"
+                  decoding="async"
+                  className="max-h-full max-w-full object-contain"
                 />
               </a>
             );

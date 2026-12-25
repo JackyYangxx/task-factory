@@ -7,6 +7,18 @@
     font-family: 'Fira Sans', 'Noto Sans SC', 'PingFang SC', sans-serif;
     -webkit-font-smoothing: antialiased;
     color-scheme: light;
+    scroll-padding-top: 4.5rem;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  a:focus-visible {
+    outline: 2px solid #1e40af;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .dark a:focus-visible {
+    outline-color: #93c5fd;
   }
 
   html.dark {
@@ -166,7 +178,7 @@
   border-radius: 9999px;
   filter: blur(70px);
   opacity: 0.5;
-  animation: orb-float 20s ease-in-out infinite alternate;
+  animation: orb-float 26s ease-in-out infinite alternate;
   will-change: transform;
 }
 .orb-a {
@@ -411,7 +423,7 @@
   top: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
-  animation: scan-sweep 4.5s ease-in-out infinite;
+  display: none;
   pointer-events: none;
 }
 
@@ -518,7 +530,6 @@
   inset: -10px;
   border-radius: 16px;
   border: 1px solid rgba(56, 189, 248, 0.35);
-  animation: pulse-ring 2.8s ease-out infinite;
   pointer-events: none;
 }
 .login-title-gradient {
@@ -566,7 +577,7 @@
     radial-gradient(38% 38% at 18% 22%, rgba(2, 132, 199, 0.16), transparent 62%),
     radial-gradient(34% 34% at 82% 72%, rgba(56, 189, 248, 0.14), transparent 62%),
     radial-gradient(28% 28% at 55% 12%, rgba(0, 40, 142, 0.10), transparent 62%);
-  animation: aurora-shift 18s ease-in-out infinite alternate;
+  animation: aurora-shift 24s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
 .dark .app-shell::before {
@@ -595,7 +606,7 @@
   z-index: 0;
   pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.12), rgba(2, 132, 199, 0.05), transparent);
-  animation: login-scan-y 9s linear infinite;
+  display: none;
 }
 
 .orb { opacity: 0.68; }
@@ -620,10 +631,7 @@
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(2, 132, 199, 0.9), rgba(56, 189, 248, 0.95), transparent);
-  background-size: 42% 100%;
-  background-repeat: no-repeat;
-  animation: header-scan 5.5s linear infinite;
+  background: linear-gradient(90deg, transparent, rgba(2, 132, 199, 0.65), rgba(56, 189, 248, 0.65), transparent);
   pointer-events: none;
 }
 
@@ -643,9 +651,7 @@
 .bg-accent:hover::after { transform: translateX(130%); }
 
 .tech-column::before {
-  background: linear-gradient(90deg, transparent, rgba(2, 132, 199, 0.75), rgba(56, 189, 248, 0.85), transparent);
-  background-size: 200% 100%;
-  animation: line-flow 5s linear infinite;
+  background: linear-gradient(90deg, transparent, rgba(2, 132, 199, 0.65), rgba(56, 189, 248, 0.75), transparent);
   opacity: 0.95;
   height: 2px;
 }
@@ -735,5 +741,15 @@
   .tech-column::before, .bg-accent::after, .page-enter {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (pointer: coarse) {
+  button, input, select, textarea {
+    min-height: 44px;
+  }
+  .task-card button[aria-label$='更多操作'] {
+    width: 44px;
+    height: 44px;
   }
 }

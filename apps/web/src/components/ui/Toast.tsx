@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="fixed bottom-gutter-lg right-gutter-lg z-[100] flex flex-col gap-gutter-sm pointer-events-none"
+        className="fixed bottom-gutter-lg right-gutter-lg z-[60] flex flex-col gap-gutter-sm pointer-events-none"
         aria-live="polite"
         aria-atomic="true"
       >

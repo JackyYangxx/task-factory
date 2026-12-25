@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Layers } from 'lucide-react';
 import { ApiError, login, registerWithInvite } from '../lib/api';
@@ -26,6 +26,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
   const from = (location.state as { from?: string } | null)?.from;
   const [enable3d, setEnable3d] = useState(false);
 
@@ -39,6 +40,10 @@ export function LoginPage() {
       if (inviteCode) setCode(inviteCode);
     }
   }, [isInvitePath, inviteCode]);
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   // Login fields
   const [username, setUsername] = useState('');
@@ -87,7 +92,6 @@ export function LoginPage() {
         <span className="orb orb-c" />
         <span className="orb orb-d" />
       </div>
-      <span className="login-beam" aria-hidden="true" />
       {enable3d && (
         <Suspense fallback={null}>
           <LoginScene3D />
@@ -121,7 +125,6 @@ export function LoginPage() {
       </div>
 
       <div className="login-glass-card w-full max-w-[448px] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
-        <span className="scan-line" aria-hidden="true" />
         <div
           role="tablist"
           aria-label="登录或注册"
@@ -153,8 +156,10 @@ export function LoginPage() {
 
         {error && (
           <div
+            ref={errorRef}
             role="alert"
-            className="mb-gutter-md px-gutter-md py-gutter-sm rounded border border-light-error/30 dark:border-dark-error/30 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-body-sm"
+            tabIndex={-1}
+            className="mb-gutter-md px-gutter-md py-gutter-sm rounded border border-light-error/30 dark:border-dark-error/30 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-body-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {error}
           </div>
