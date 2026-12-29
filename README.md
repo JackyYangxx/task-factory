@@ -1,6 +1,18 @@
 # Task Factory
 
-以 Task 为核心的团队交付协作看板：成员自由录入 Task、认领成为 Owner、组建小团队、记录进展时间线；支持 CLI / MCP 让 AI Agent 读取 Task 并提交进展。
+Task Factory 是一个以 Task 为核心的团队交付协作看板，用来支撑团队从「按分工交付」转向「以 Task 为核心的交付模式」：团队里任何人（包括管理员）都可以在看板录入 Task，成员自由认领成为 Owner，由 Owner 组建小团队完成交付，并随时在时间线上记录进展。目标是让「有新需求 → 进看板建 Task」成为默认动作，打开看板就能在 30 秒内看清每个 Task 的负责人、团队成员、最新进展以及是否阻塞。
+
+它是一个轻量的单工作空间 Web 应用（桌面优先，窄屏可用）：单个 Node 进程同时托管 REST API 与前端页面，SQLite + 本地文件存储，适合部署在团队自己的台式机或服务器上。项目同时提供 CLI 与 MCP Server，AI Agent 可以读取 Task 与时间线、提交整理好的进展和附件，和成员一起参与交付流程。
+
+## 核心概念
+
+- **Task**：交付的基本单元，编号 `TF-xxx`，记录需求描述、技术方案、代码仓、优先级、标签、截止日期、Owner、成员、附件与时间线。
+- **角色**：Admin（系统级，管理成员、邀请与令牌）、发起人（创建 Task 的人）、Owner（每个 Task 至多一名负责人）、Member（Owner 组建的小团队成员）。
+- **流程**：待认领 → 组队中 → 进行中 → 待验收 → 已完成，支持取消与归档，以及阻塞 / 解除阻塞。
+- **时间线**：进展 / 阻塞 / 里程碑 / 系统事件，标注来源（Web / CLI / MCP / API），可绑定附件。
+- **AI 协作**：通过 CLI 或 MCP 读取 Task、查看时间线并提交进展，附件可真实上传。
+
+## 相关文档
 
 - 设计文档：`docs/superpowers/specs/2026-12-23-task-factory-design.md`
 - 最终视觉设计系统（Executive Sapphire）：`docs/ux-design/stitch_ai/task_factory_design_system.md`
